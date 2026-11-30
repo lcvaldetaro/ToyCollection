@@ -1,5 +1,5 @@
 HARD:
-[ ]-ios conversion
+[ ]-ios conversion (see .agents/IOS_PORT_PLAN.md)
 [ ]-have a "file manager to manipulate a toy's image files"
 [ ]-ability to sync with dropbox (see .agents/DROPBOX_SYNC_PLAN.md)
 [ ]-ability to sync with google drive (see .agents/GOOGLE_DRIVE_SYNC_PLAN.md)
