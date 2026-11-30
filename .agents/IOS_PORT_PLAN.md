@@ -4,8 +4,8 @@
 > **Target Application**: Toy Collection / Gepetto Toy Database Manager (`~/valdetaro/ToyCollection`)  
 > **Workspace**: `~/valdetaro`  
 > **Document Location**: `~/valdetaro/ToyCollection/.agents/IOS_PORT_PLAN.md`  
-> **Last Updated**: 2026-11-30 (Rev 4 — Compiler & upstream verification pass: fixed `cnames.structs.sqlite3`/`sqlite3_stmt` imports in `IosDatabase.ios.kt`, `IosHostKeyDecision` protocol to fix Swift `KotlinUnit` conformance error, native-arch JDK 21 selector in Xcode pre-build script for `cinterop` JNI compatibility, PNG/JPEG/GIF + `UIImageJPEGRepresentation` fallback in photo picker, Citadel 0.12.1 `algorithms: .all` + empty `remoteDir` + 10s handshake timeout auto-retry + transactional DB import & Coil cache clear, concrete `platform.zlib` / `BackupArchive.ios.kt` / `BackupFileHelper.ios.kt` implementations, and lossless Pillow app icon command. See Section 8.)  
-> **Current Phase**: Phase 1 (Ready to start — Phase 0 shared libraries `GepettoLabs` already have iOS artifacts on Maven Central; Step 0.3 optional cleanup remains open). Owner decisions OD-1 and OD-2 are answered (Section 4.3).
+> **Last Updated**: 2026-11-30 (Rev 5 — Review pass: Android-parity photo lookup without folder listing, placeholder iOS actuals so the iOS compile is a gate from Phase 1, owner decision OD-3 for `http://` servers, help text step, JDK facts for this Mac, iPhone 16 device steps, list of intentional iOS differences, `getString` parity. See Section 8. Previous: Rev 4 — Compiler & upstream verification pass: fixed `cnames.structs.sqlite3`/`sqlite3_stmt` imports in `IosDatabase.ios.kt`, `IosHostKeyDecision` protocol to fix Swift `KotlinUnit` conformance error, native-arch JDK 21 selector in Xcode pre-build script for `cinterop` JNI compatibility, PNG/JPEG/GIF + `UIImageJPEGRepresentation` fallback in photo picker, Citadel 0.12.1 `algorithms: .all` + empty `remoteDir` + 10s handshake timeout auto-retry + transactional DB import & Coil cache clear, concrete `platform.zlib` / `BackupArchive.ios.kt` / `BackupFileHelper.ios.kt` implementations, and lossless Pillow app icon command. See Section 8.)  
+> **Current Phase**: Phase 1 (Ready to start — Phase 0 shared libraries `GepettoLabs` already have iOS artifacts on Maven Central; Step 0.3 optional cleanup remains open). Owner decisions OD-1 and OD-2 are answered; OD-3 is open with a planning default (Section 4.3).
 
 ---
 
@@ -57,7 +57,7 @@ Any agent picking up or continuing work on the Toy Collection iOS port **MUST** 
 6. **Code Snippets Are Specifications, Not Verified Code**:
    - The Kotlin and Swift code in Section 6 was written during planning and has **not** been compiled. Treat it as the required behavior. If an API name or signature does not compile, fix it against the real API, keep the behavior, and log the difference in Section 9.
 7. **Owner Decisions**:
-   - [Section 4.3](#43-open-owner-decisions) records decisions that belong to the code owner (OD-1 and OD-2 are answered). If a new decision of this kind comes up, do not guess: add it to Section 4.3, ask the code owner, then record the answer there and in the changelog.
+   - [Section 4.3](#43-open-owner-decisions) records decisions that belong to the code owner (OD-1 and OD-2 are answered; OD-3 is open). If a new decision of this kind comes up, do not guess: add it to Section 4.3, ask the code owner, then record the answer there and in the changelog.
 
 ---
 
@@ -119,7 +119,7 @@ And because `ToyCollection/composeApp/build.gradle.kts` directly declares all fo
 
 ### 2.1 Hardware & macOS Environment
 - **Machine**: macOS on Apple Silicon (or Intel Mac).
-- **JDK 21 (matching host CPU architecture — CRITICAL for `cinterop`)**: Required for all Gradle builds. Xcode pre-build scripts do not read `~/.zshrc`. Furthermore, unlike FunHouse (which has no `cinterop` blocks), Toy Collection compiles `sqlite3.def` via Kotlin/Native `cinterop`, which loads `libkotlinxcinteropjvmcallbacks.dylib` (`arm64` on Apple Silicon) directly into the Gradle JVM process via JNI (`BUG-017`). On Macs where `/usr/libexec/java_home -v 21` resolves to an Intel `x86_64` JDK (such as Rosetta `zulu-21.jdk`), `cinterop` crashes with `UnsatisfiedLinkError: incompatible architecture (have 'arm64', need 'x86_64')`. Therefore, the Xcode pre-build script must select a JDK 21 whose binary architecture matches `uname -m` (checking `/usr/libexec/java_home -a "$(uname -m)" -v 21`, `~/.gradle/jdks/*21*`, and `/Library/Java/JavaVirtualMachines/*21*` before falling back — see Section 6.9.1).
+- **JDK 21 (matching host CPU architecture — CRITICAL for `cinterop`)**: Required for all Gradle builds. Xcode pre-build scripts do not read `~/.zshrc`. Furthermore, unlike FunHouse (which has no `cinterop` blocks), Toy Collection compiles `sqlite3.def` via Kotlin/Native `cinterop`, which loads `libkotlinxcinteropjvmcallbacks.dylib` (`arm64` on Apple Silicon) directly into the Gradle JVM process via JNI (`BUG-017`). On Macs where `/usr/libexec/java_home -v 21` resolves to an Intel `x86_64` JDK (such as Rosetta `zulu-21.jdk`), `cinterop` crashes with `UnsatisfiedLinkError: incompatible architecture (have 'arm64', need 'x86_64')`. Therefore, the Xcode pre-build script must select a JDK 21 whose binary architecture matches `uname -m` (checking `/usr/libexec/java_home -a "$(uname -m)" -v 21`, `~/.gradle/jdks/*21*`, and `/Library/Java/JavaVirtualMachines/*21*` before falling back — see Section 6.9.1). The JDKs installed on the code owner's Mac are listed in Section 2.3.
 - **Xcode**: Installed at `/Applications/Xcode.app` (Xcode 27.2, iOS 26.5 Simulator runtime with iPhone 17, 17 Pro, 17 Pro Max, iPad simulators).
 - **XcodeGen**: Installed via Homebrew (`brew install xcodegen`, verified v2.49.0 installed during FunHouse port). Used to generate `iosApp/iosApp.xcodeproj` cleanly from `iosApp/project.yml` without hand-editing `project.pbxproj` (FunHouse BUG-018).
 - **No CocoaPods Needed**: Compose Multiplatform embeds the Kotlin framework directly via `:composeApp:embedAndSignAppleFrameworkForXcode`.
@@ -133,7 +133,15 @@ xcodebuild -version
 # Verify a native-architecture (arm64 on Apple Silicon, x86_64 on Intel) JDK 21 exists
 ls -d "$HOME"/.gradle/jdks/*21*/*/Contents/Home /Library/Java/JavaVirtualMachines/*21*/Contents/Home 2>/dev/null
 which xcodegen || brew install xcodegen
+# Which JDK the terminal Gradle gates use (Section 2.3)
+echo "$JAVA_HOME"; "$JAVA_HOME/bin/java" -version 2>&1 | head -1; file "$JAVA_HOME/bin/java"
 ```
+
+### 2.3 JDKs on the Code Owner's Mac (checked 2026-11-30)
+- **Terminal** (`./gradlew` in Sections 3 and 7): the shell sets `JAVA_HOME` to Android Studio's bundled JBR (`/Applications/Android Studio.app/Contents/jbr/Contents/Home`, **JDK 25, arm64**). The owner builds Desktop, Android and Web with it every day. Its CPU architecture matches the Mac, so `cinterop` (BUG-017) works with it too.
+- **`/usr/libexec/java_home -v 21`** returns `zulu-21.jdk` (**JDK 21, x86_64**): do **not** use it on this Mac.
+- **arm64 JDK 21**: only `~/.gradle/jdks/eclipse_adoptium-21-aarch64-os_x.2/jdk-21.0.7+6/Contents/Home`. The Xcode pre-build script (`pick_jdk21`, Section 6.9.1) finds it.
+- So the terminal gates run on JDK 25 and Xcode builds run on JDK 21. Two Gradle daemons start; this is expected. If a build passes with one JDK and fails with the other, log it in Section 9 with both `java -version` outputs. Do not change the owner's `JAVA_HOME`.
 
 ---
 
@@ -168,13 +176,25 @@ Most development and verification is performed on the **iOS Simulator** (fast, z
 
 ### 3.2 Testing on the Physical iPhone 16
 1. **Signing Setup (`iosApp/Configuration/Local.xcconfig`)**:
-   - Create `iosApp/Configuration/Local.xcconfig` (ignored by git):
+   - The FunHouse port already has this file with the owner's Team ID and nothing else. Copy it (it is ignored by git in both projects):
+     ```bash
+     cp ~/valdetaro/FunHouse/iosApp/Configuration/Local.xcconfig ~/valdetaro/ToyCollection/iosApp/Configuration/Local.xcconfig
+     ```
+     If it is missing, create it with:
      ```
      // Local signing settings. Not committed (see .gitignore).
      DEVELOPMENT_TEAM = <your 10-char Apple Team ID>
      ```
    - If using a free Apple ID Personal Team and `com.gepetto.slotcarscollection` conflicts with an existing App ID reservation, add `TOYDB_BUNDLE_ID = com.gepetto.slotcarscollection.dev` to `Local.xcconfig` during local device testing.
-2. **Build, Install, and Launch on iPhone 16**:
+2. **Prepare the iPhone (once)**:
+   - Connect the iPhone 16 with a USB cable (or use the same Wi-Fi after the first pairing), unlock it, and tap **Trust** when it asks to trust this Mac.
+   - Turn on **Settings -> Privacy & Security -> Developer Mode** on the iPhone, then restart it when it asks. The option shows only after Xcode has seen the device once.
+   - Get the device name and identifier for the commands below:
+     ```bash
+     xcrun devicectl list devices
+     ```
+   - With a free Personal Team only: after the first install, open **Settings -> General -> VPN & Device Management** on the iPhone and trust the developer certificate.
+3. **Build, Install, and Launch on iPhone 16**:
    ```bash
    cd ~/valdetaro/ToyCollection/iosApp
    xcodegen
@@ -217,7 +237,8 @@ Most development and verification is performed on the **iOS Simulator** (fast, z
      - Disk space APIs (if checking available space before restore) -> `NSPrivacyAccessedAPICategoryDiskSpace`, reason `E174.1`. Add this entry only if the code calls a disk-space API (for example `NSURLVolumeAvailableCapacityKey`).
 6. **App Transport Security (ATS)**:
    - The default `base_url` is `https://gepetto.club/database/`. The user can enter a different **Web Server URL** in Settings -> Server Sync. iOS blocks plain `http://` URLs unless `Info.plist` allows them.
-   - Add `NSAppTransportSecurity` -> `NSAllowsLocalNetworking: true` (Section 6.9.1). This allows `http://` to local network hosts (for example `http://192.168.1.10/` or `http://nas.local/`) and needs no App Store justification. Public `http://` servers stay blocked; the help text must tell iOS users to use `https://` for internet servers.
+   - Add `NSAppTransportSecurity` -> `NSAllowsLocalNetworking: true` (Section 6.9.1). This allows `http://` to local network hosts (for example `http://192.168.1.10/` or `http://nas.local/`) and needs no App Store justification. Public `http://` servers stay blocked; the help text must tell iOS users to use `https://` for internet servers (Step 4.6a).
+   - **`base_url` comes back from backups**: `BackupRestoreService.isPortableSettingKey` keeps `base_url`, so restoring a Desktop or Android backup that uses a public `http://` server (for example `http://valdetaro.com/database/`) makes photo loading and **Save & Check Web Updates** fail on iOS. Whether to allow such servers is owner decision **OD-3** (Section 4.3).
 7. **Privacy Policy and Terms**:
    - `composeResources/files/<lang>_privacypolicy.md` (6 languages) mention only the Google Play platform and Android applications. Before App Store submission (Phase 6), update all 6 languages to cover the App Store and iOS (ASD-STE100, no LaTeX). The same text must be on the Privacy Policy URL given to App Store Connect.
 8. **Data Storage and iCloud Backup**: Decided in OD-2 (Section 4.3): data lives in `Library/Application Support/`, and the `data/` photo folder is excluded from iCloud backup, as Apple's iOS Data Storage Guidelines require for content that can be downloaded again.
@@ -229,12 +250,15 @@ These decisions belong to the code owner. Do not choose for the owner. Ask befor
 |---|---|---|---|
 | OD-1 | Which name shows under the app icon on the iPhone home screen (`CFBundleDisplayName`)? | `Toy Collection`, `Toy Database`, `Gepetto Toys`, or another short name (about 12 characters show without cutting). The full name can still be the App Store name. | `Toy Collection` |
 | OD-2 | Where does iOS store `toydb.db` and the `data/` photo folder? | **(A)** `Documents/` (plan default): iCloud device backup includes about 1.5 GB of photos. Most photos can be downloaded again from `base_url`, and Apple's iOS Data Storage Guidelines say that data that can be downloaded again must not be in iCloud backup. This is a known App Store review rejection reason. **(B)** `Library/Application Support/` with the `data/` folder marked `NSURLIsExcludedFromBackupKey = true`: no review risk, but photos the user added on the device are lost on a device restore unless the user made an in-app Backup (`.zip`) or SFTP upload. `toydb.db` stays in iCloud backup in both options. | **Decided: (B).** See the answers below. |
+| OD-3 | Can the iOS app use a Web Server URL (`base_url`) that is a public `http://` address (for example `http://valdetaro.com/database/`)? iOS blocks these by default (App Transport Security, Section 4.2 item 6). | **(A)** No: allow `http://` only on the local network (`NSAllowsLocalNetworking`); the help text tells iOS users to use `https://`. **(B)** Allow only the owner's own domains with an `NSExceptionDomains` entry in `project.yml` (owner names the domains). **(C)** Allow all `http://` traffic (`NSAllowsArbitraryLoads: true`); App Review asks for a reason. | **Open.** Planning default: **(A)**. Ask the owner before Phase 3 starts. |
 
 > [!NOTE]
 > **Answers**: OD-1 = **`Toy Collection`** (decided by the code owner, 2026-11-30). OD-2 = **(B) `Library/Application Support/`** with the `data/` folder excluded from iCloud backup (decided by the code owner, 2026-11-30). Sections 5.2, 6.5.1 and 6.8 already use this layout:
 > - `<Application Support>/toydb.db` — included in iCloud device backup (small; holds the catalog and settings).
 > - `<Application Support>/data/` — photos and generated `.html` pages; `NSURLIsExcludedFromBackupKey = true` is set on every launch (the flag can be lost when the folder is recreated, so set it each time).
 > - Users protect photos that they added on the device with the in-app **Back Up Collection** (`.zip`) or **SFTP Upload**. The existing `<lang>_backup_restore.md` help already tells users to keep the backup file in a safe place; no help change is required.
+>
+> OD-3 is still open (planning default **(A)**). When the owner answers, record it here, in the changelog, and (for B or C) in `iosApp/project.yml` `NSAppTransportSecurity`.
 
 ---
 
@@ -245,11 +269,12 @@ Every pitfall discovered during the FunHouse iOS port is preemptively solved in 
 1. **No `iosX64` target (FunHouse BUG-011)**: Compose 1.12.2 and Lifecycle 2.11.x do not publish `iosX64` artifacts. Declare **only** `iosArm64()` and `iosSimulatorArm64()`.
 2. **Dynamic Framework named `composeApp` (FunHouse BUG-032 & BUG-033)**: In Kotlin 2.4.21, `embedAndSignAppleFrameworkForXcode` copies `<GradleProjectName>.framework` into `iosApp.app/Frameworks/`. If `isStatic = true`, the simulator refuses to install the app (`Failed to iterate on macho slices`). If `baseName` differs in case from `"composeApp"`, `dyld` crashes on launch on case-sensitive iOS filesystems. Therefore, `baseName = "composeApp"` and `isStatic = false` are mandatory.
 3. **`CADisableMinimumFrameDurationOnPhone: true` (FunHouse BUG-026)**: Included in `iosApp/project.yml` `info.properties` from day one.
-4. **Native-Architecture JDK 21 in Xcode Pre-Build Script (`BUG-017`)**: Xcode does not load `~/.zshrc` and defaults to the highest installed JDK (e.g. Zulu 25), breaking Gradle; furthermore, `/usr/libexec/java_home -v 21` can return an `x86_64` Rosetta JDK on Apple Silicon, crashing Kotlin/Native `cinterop` JNI (`libkotlinxcinteropjvmcallbacks.dylib`). The XcodeGen `preBuildScripts` explicitly selects a JDK 21 matching `uname -m` (Section 6.9.1).
+4. **Native-Architecture JDK 21 in Xcode Pre-Build Script (`BUG-017`)**: Xcode does not load `~/.zshrc`, so it does not get the terminal's `JAVA_HOME` and uses whatever `java` it finds first; furthermore, `/usr/libexec/java_home -v 21` can return an `x86_64` Rosetta JDK on Apple Silicon, crashing Kotlin/Native `cinterop` JNI (`libkotlinxcinteropjvmcallbacks.dylib`). The XcodeGen `preBuildScripts` explicitly selects a JDK 21 matching `uname -m` (Section 6.9.1).
 5. **Remove `androidx.compose.ui:ui-tooling-preview` from `commonMain` (Web Port ISSUE-07)**: Already done. In `ToyCollection/composeApp/build.gradle.kts`, `libs.androidx.ui.tooling.preview` is in `androidMain.dependencies` (about line 186), and `commonMain` uses `libs.jetbrains.compose.ui.tooling.preview`, which has iOS artifacts.
 6. **Use the default source set hierarchy (FunHouse)**: FunHouse does not create `iosMain` by hand. Kotlin 2.4 applies the default hierarchy template, which creates `iosMain` automatically. `val iosMain by creating { dependsOn(commonMain) }` fails with "source set already exists".
 7. **`SwiftUI` can create the view controller more than once (FunHouse BUG-009)**: One-time setup in `MainViewController()` (logging, database) must be guarded so it runs only once (Section 6.8).
 8. **`iosSimulatorArm64Test` runs `commonTest` (FunHouse BUG-030)**: Adding iOS targets makes the 3 existing `commonTest` classes (`HtmlSyncServiceHashTest`, `LanguageModelTest`, `JsonDateParserTest`) run in the simulator. They must not read files by relative path or use JVM-only APIs. Check them in Step 2.6.
+9. **Keep the iOS compile green from Phase 1 (Rev 5)**: FunHouse found most iOS problems only when it first compiled iOS. Step 1.3a creates placeholder `actual` declarations so `:composeApp:compileKotlinIosSimulatorArm64` passes before any real iOS code exists; every later step must keep it passing.
 
 ### 5.2 iOS Feature Matrix & Parity with Android / Desktop
 
@@ -268,6 +293,21 @@ Every pitfall discovered during the FunHouse iOS port is preemptively solved in 
 | **SFTP Server Sync (`SftpService`)** | `sshj` + BouncyCastle | `sshj` | Hidden (`isSupported = false`) | **Supported (`isSupported = true`)** | Native iOS SFTP via `IosSftpService` (Kotlin) bridged to Swift `Citadel` (`SwiftNIO` + Apple `CryptoKit`) in `iosApp`: password auth, interactive host-key fingerprint verification (MD5 colon-hex, same format as `sshj` on Android/Desktop), differential upload/download plans, batch file transfers with progress and `idleTimerDisabled`, and file modification times kept on both sides (same as `sshj` `put`/`get`). |
 | **Data Directory Picker (`DataDirectorySettings`)** | Hidden (fixed `filesDir/data`) | Visible | Hidden | **Hidden (fixed `Application Support/data`)** | Like Android, iOS uses a fixed sandbox path `<Application Support>/data` (OD-2). `isDesktopPlatform()` is `false`. |
 | **In-App Language Switcher (`LocaleHelper`)** | `LocaleList` | `Locale.setDefault` | Read-only | **Supported** | Reads `NSLocale.preferredLanguages` and updates `NSUserDefaults.standardUserDefaults.setObject(listOf(code), forKey = "AppleLanguages")` so Compose `stringResource` switches language live when `key(languageChoice)` recomposes! |
+
+### 5.3 Intentional iOS Differences from Android (Not Bugs)
+The iOS code in this plan does some things differently from `AndroidSftpService.kt`, `BackupFileHelper.android.kt` and `AppMainActivity.kt` on purpose. Reviewers must not "fix" these back to the Android behavior:
+
+| Area | Android / Desktop | iOS (this plan) | Why |
+|---|---|---|---|
+| SFTP blank Remote Folder | Builds `"/" + fileName` (server root) and lists `""` | Bare `fileName` and lists `"."` (the SFTP home folder) | Correct behavior (BUG-019). Android/Desktop is being fixed separately (BUG-021). |
+| SFTP download import | `importCategorySettings`/`importMakers`/`importToys` run one by one, without `CollectionWriteLock` | One `db.transaction { }` inside `CollectionWriteLock.mutex.withLock` | No race with Restore/Reset/Web sync; ~1,600 inserts in one transaction (BUG-019). The import functions do not open their own transactions or take the lock, so nothing nests. |
+| SFTP download cache | Coil caches are not cleared | Coil memory and disk caches are cleared after files download | Updated photos show at once (BUG-019). |
+| SFTP transfers | JSON and photos in separate `sftp.put` loops on one connection | One `uploadFiles`/`downloadFiles` bridge call per list; progress counts only files that are transferred | Each bridge call is one Citadel session. |
+| SFTP modification times | `sshj` keeps them (`preserveAttributes`) | Set explicitly after each transfer | Same result as `sshj` (BUG-010). |
+| `data_path` | Set only when empty | Set on every launch | iOS container path can change (BUG-003). |
+| Backup save | Destination first, then `write` | `write` to a temporary file first, then the iOS export sheet | iOS can export only an existing file (Section 6.6.2). |
+| Picked photo | Copied with its original name | Saved as `picked_<timestamp>.<png/jpg/gif>`, HEIC converted to JPEG | BUG-009 & BUG-018. |
+| Analytics `"iOS"` | Android -> `toy_collection_mobile_*` | iOS -> the same `toy_collection_mobile_*` events | The event bundle already has `os = "iOS"`, so the platforms stay separable (BUG-007). |
 
 ---
 
@@ -383,6 +423,7 @@ The cinterop is registered in the single iOS target block in Section 6.2.2 item 
 #### 6.3.2 Create `composeApp/src/iosMain/kotlin/com/gepetto/toydb/database/IosDatabase.ios.kt`
 Implement `ToyDatabase` and `SqlCursor` using `com.gepetto.toydb.sqlite3.*` **plus `cnames.structs.sqlite3` and `cnames.structs.sqlite3_stmt`** (`BUG-015`: in `<sqlite3.h>`, `sqlite3` and `sqlite3_stmt` are incomplete/opaque C structs, which Kotlin/Native `cinterop` places in `cnames.structs.*` rather than `com.gepetto.toydb.sqlite3`):
 - **Thread Safety**: `HtmlSyncService` and `BackupRestoreService` run on `ioDispatcher` (`Dispatchers.Default` worker threads on iOS) while UI reads run on the main thread. Open the database with `SQLITE_OPEN_READWRITE or SQLITE_OPEN_CREATE or SQLITE_OPEN_FULLMUTEX` (serialized mode) AND guard operations with a reentrant lock or synchronize access so concurrent queries and transactions never interleave on the same `sqlite3*` handle.
+- **Values match Android/Desktop**: `getString` on a REAL column returns `"5.0"` (not `"5"` as on Web). No code reads a REAL column with `getString` today, but keep the platforms the same.
 - **Eager Cursor Materialization (Crucial for Thread Safety & Lock Simplicity)**:
   Just like `WasmToyDatabase` materializes the rows of a `SELECT` into a `List<List<Any?>>` and closes the statement immediately inside `query()`, `IosToyDatabase.query()` should step through the `sqlite3_stmt` while holding the lock, read all rows into memory (`IosSqlCursor(columns, rows)`), call `sqlite3_finalize(stmt)`, and return the cursor!
   Why?
@@ -424,11 +465,9 @@ class IosSqlCursor(
         }
     }
 
-    override fun getString(columnName: String): String? = when (val v = cell(columnName)) {
-        null -> null
-        is Double -> if (v == v.toLong().toDouble()) v.toLong().toString() else v.toString()
-        else -> v.toString()
-    }
+    // Same as Android/Desktop: a REAL 5.0 reads as "5.0". (WasmSqlCursor drops ".0" only because
+    // sql.js returns every number as a JS Double; SQLite on iOS keeps INTEGER and REAL apart.)
+    override fun getString(columnName: String): String? = cell(columnName)?.toString()
 
     override fun getInt(columnName: String): Int? = when (val v = cell(columnName)) {
         null -> null
@@ -620,7 +659,7 @@ actual object PlatformHostHelper {
 ```
 > [!NOTE]
 > **Analytics Event Literals (`ToyCollectionAnalytics.kt`)**:
-> Update `ToyCollectionAnalytics.getFirstInstallEventLiteral(os)` and `getMainLoadEventLiteral(os)` in `commonMain/.../analytics/ToyCollectionAnalytics.kt` so `"iOS"` maps to `"toy_collection_mobile_new_installation"` (or `"toy_collection_ios_new_installation"`) and `"toy_collection_mobile_home_impression"` (instead of falling into the `else` branch `"toy_collection_desktop_home_impression_MAC"`!). Let's map `"iOS"` -> `"toy_collection_mobile_new_installation"` and `"toy_collection_mobile_home_impression"`, matching `"Android"`, and add unit test assertions in `ToyCollectionAnalyticsTest.kt`.
+> Today `"iOS"` has no branch: `getMainLoadEventLiteral` falls into `else` and returns `"toy_collection_desktop_home_impression_MAC"`. In `commonMain/.../analytics/ToyCollectionAnalytics.kt`, add an `"iOS"` branch to both functions: `getFirstInstallEventLiteral("iOS")` = `"toy_collection_mobile_new_installation"` and `getMainLoadEventLiteral("iOS")` = `"toy_collection_mobile_home_impression"` (the same events as `"Android"`; the event bundle's `os` field tells the platforms apart, Section 5.3). Add `"iOS"` assertions to `desktopTest/.../analytics/ToyCollectionAnalyticsTest.kt`.
 
 #### 6.4.2 `SettingsStorage.ios.kt`
 Uses `NSUserDefaults.standardUserDefaults`:
@@ -755,7 +794,7 @@ As noted in Section 6.1 (BUG-001), `gepetto-utils 2.1.3` returns a 1x1 blank bit
 
 #### 6.5.3 `composeApp/src/iosMain/kotlin/com/gepetto/toydb/utils/ImageResolver.ios.kt`
 Implements:
-1. `resolveImageUri(prefix, refNum, picture)` and `resolveBitmapUri(filename)` using `ImageResolverConfig.imagesPath` and `okio.FileSystem.SYSTEM` (with case-insensitive fallback on iOS since iOS device filesystems are case-sensitive while legacy DB filenames sometimes differ in extension case like `.JPG` vs `.jpg`!).
+1. `resolveImageUri(prefix, refNum, picture)` and `resolveBitmapUri(filename)` using `ImageResolverConfig.imagesPath` and `okio.FileSystem.SYSTEM`, with **the same lookup as `ImageResolver.android.kt`**: the exact `picture` name, then `"$prefix$refNum.$ext"` for each extension in the list (the list already has `JPG`, `PNG`, `GIF`). **Do not list the folder** (Rev 5, BUG-022): `data/` holds thousands of photos, and on a new install almost every lookup misses because `SyncImage` downloads photos on demand. A directory listing on each miss would read the whole folder for every card in a grid. Android's file system is case-sensitive too and has no such fallback.
 2. `selectDirectoryDialog` and `selectFileDialog` -> `null` (only called inside `if (isDesktopPlatform())`).
 3. `isDesktopPlatform(): Boolean = false`.
 4. `formatTimestamp(timestamp: Long): String` using `NSDateFormatter` (`"yyyy-MM-dd HH:mm:ss"`).
@@ -793,22 +832,16 @@ actual fun resolveImageUri(prefix: String, refNum: Int, picture: String?): Strin
     val fs = FileSystem.SYSTEM
     if (fs.metadataOrNull(dir)?.isDirectory != true) return null
 
+    // Same lookup as ImageResolver.android.kt. No folder listing (BUG-022).
     val extensions = listOf("jpg", "jpeg", "png", "gif", "webp", "JPG", "PNG", "GIF")
     val trimmedPic = picture?.trim()
     if (!trimmedPic.isNullOrEmpty()) {
         val exactFile = dir.div(trimmedPic)
         if (fs.exists(exactFile)) return exactFile.toString()
-        // Case-insensitive match on iOS case-sensitive filesystem
-        val lower = trimmedPic.lowercase()
-        fs.listOrNull(dir)?.firstOrNull { it.name.lowercase() == lower }?.let { return it.toString() }
     }
     for (ext in extensions) {
         val candidate = dir.div("$prefix$refNum.$ext")
         if (fs.exists(candidate)) return candidate.toString()
-    }
-    val targetPrefix = "$prefix$refNum.".lowercase()
-    fs.listOrNull(dir)?.firstOrNull { it.name.lowercase().startsWith(targetPrefix) }?.let {
-        return it.toString()
     }
     return null
 }
@@ -822,10 +855,8 @@ actual fun resolveBitmapUri(filename: String): String? {
     val clean = filename.trim()
     if (clean.isEmpty()) return null
     val exact = dir.div(clean)
-    if (fs.exists(exact)) return exact.toString()
-
-    val lower = clean.lowercase()
-    return fs.listOrNull(dir)?.firstOrNull { it.name.lowercase() == lower }?.toString()
+    // Same as ImageResolver.android.kt: exact name only (BUG-022).
+    return if (fs.exists(exact)) exact.toString() else null
 }
 
 actual fun selectDirectoryDialog(title: String): String? = null
@@ -2061,7 +2092,7 @@ Declares the `Citadel` Swift Package (`https://github.com/orlandos-nl/Citadel.gi
 - `SWIFT_VERSION: "5.0"` — avoids Swift 6 strict-concurrency errors in `IosSftpBridgeImpl.swift` (Section 6.7.2).
 - `NSAppTransportSecurity` — allows `http://` Web Server URLs on the local network (Section 4.2 item 6).
 - `OTHER_LDFLAGS` has only `-framework composeApp` (as in FunHouse). The dynamic `composeApp` framework already links `libsqlite3` and `libz`.
-- **Native-architecture `JAVA_HOME` in `preBuildScripts` (CRITICAL — BUG-017)**: On Apple Silicon Macs with an Intel (`x86_64`) JDK 21 installed in `/Library/Java/JavaVirtualMachines` (such as Rosetta `zulu-21.jdk`), bare `/usr/libexec/java_home -v 21` returns the `x86_64` JDK, which crashes Kotlin/Native `cinterop` (`:composeApp:cinteropSqlite3IosSimulatorArm64`) with `UnsatisfiedLinkError: libkotlinxcinteropjvmcallbacks.dylib ... (have 'arm64', need 'x86_64')`. Meanwhile Android Studio's bundled JBR may be JDK 25 (`Unsupported class file major version 69`). The `pick_jdk21` helper below matches both `uname -m` (`arm64`) and major version `21` across `/usr/libexec/java_home -a "$HOST_ARCH" -v 21`, `~/.gradle/jdks/`, and `/Library/Java/JavaVirtualMachines/` before falling back.
+- **Native-architecture `JAVA_HOME` in `preBuildScripts` (CRITICAL — BUG-017)**: On Apple Silicon Macs with an Intel (`x86_64`) JDK 21 installed in `/Library/Java/JavaVirtualMachines` (such as Rosetta `zulu-21.jdk`), bare `/usr/libexec/java_home -v 21` returns the `x86_64` JDK, which crashes Kotlin/Native `cinterop` (`:composeApp:cinteropSqlite3IosSimulatorArm64`) with `UnsatisfiedLinkError: libkotlinxcinteropjvmcallbacks.dylib ... (have 'arm64', need 'x86_64')`. The `pick_jdk21` helper below matches both `uname -m` (`arm64`) and major version `21` across `/usr/libexec/java_home -a "$HOST_ARCH" -v 21`, `~/.gradle/jdks/`, and `/Library/Java/JavaVirtualMachines/`. If none is found, it uses Android Studio's JBR (the same JDK as the terminal, Section 2.3) when its architecture matches, and prints a warning in the Xcode build log. If no JDK with the right architecture exists, the script stops with an error message instead of starting Gradle with a JDK that crashes `cinterop`.
 ```yaml
 # XcodeGen spec for the Toy Collection iOS app. Generate the project with `xcodegen` in this folder.
 # The generated iosApp.xcodeproj is not committed. See .agents/IOS_PORT_PLAN.md section 6.9.
@@ -2144,12 +2175,19 @@ targets:
                 echo "$candidate"; return 0
               fi
             done
-            if [ -x "/Applications/Android Studio.app/Contents/jbr/Contents/Home/bin/java" ] && file "/Applications/Android Studio.app/Contents/jbr/Contents/Home/bin/java" | grep -q "$HOST_ARCH"; then
-              echo "/Applications/Android Studio.app/Contents/jbr/Contents/Home"; return 0
+            # Same JDK as the terminal on the owner's Mac (JBR 25, Section 2.3). Warn, because it is not JDK 21.
+            candidate="/Applications/Android Studio.app/Contents/jbr/Contents/Home"
+            if [ -x "$candidate/bin/java" ] && file "$candidate/bin/java" | grep -q "$HOST_ARCH"; then
+              echo "warning: no $HOST_ARCH JDK 21 found; using Android Studio JBR: $("$candidate/bin/java" -version 2>&1 | head -1)" >&2
+              echo "$candidate"; return 0
             fi
-            /usr/libexec/java_home -v 21
+            return 1
           }
-          export JAVA_HOME="$(pick_jdk21)"
+          if ! JAVA_HOME="$(pick_jdk21)"; then
+            echo "error: no $HOST_ARCH JDK found. Install an arm64 JDK 21 (see .agents/IOS_PORT_PLAN.md section 2.3)." >&2
+            exit 1
+          fi
+          export JAVA_HOME
           cd "$SRCROOT/.."
           ./gradlew :composeApp:embedAndSignAppleFrameworkForXcode
 ```
@@ -2640,11 +2678,22 @@ Execute these phases in strict sequential order. Tick each checkbox (`- [x]`) as
   - Add `iosVersionCode` to `generateCommonConfig`.
   - Add `iosArm64()` and `iosSimulatorArm64()` with the `sqlite3` cinterop, `baseName = "composeApp"` and `isStatic = false`.
   - Add the `ktor-client-darwin` dependency with `sourceSets.getByName("iosMain")` (no `by creating`, no `dependsOn`).
-  - Gate: `./gradlew :composeApp:compileKotlinDesktop :composeApp:compileDebugKotlinAndroid :composeApp:compileKotlinWasmJs` still passes (iOS compilation is expected to fail until Phase 2 adds all `actual` declarations).
+  - Gate: `./gradlew :composeApp:compileKotlinDesktop :composeApp:compileDebugKotlinAndroid :composeApp:compileKotlinWasmJs` still passes.
+  - Gate (iOS dependencies and SQLite bindings): `./gradlew :composeApp:cinteropSqlite3IosSimulatorArm64` passes. A failure here is a JDK architecture problem (BUG-017, Section 2.3) or an iOS dependency resolution problem (FunHouse BUG-020); fix it before Step 1.3a.
+- [ ] 1.3a: **Placeholder iOS actuals (Rev 5)** — create every iOS file named in Phase 1 and Phase 2 with the smallest `actual` that compiles, so the iOS compile is a gate from now on. Each placeholder throws `NotImplementedError("iOS: Step x.y")` (`TODO(...)`) or returns a neutral value (`false`, `null`, `{}`, no-op Composable). The 22 `expect` declarations, by file:
+  - `database/IosDatabase.ios.kt`: `createDatabase`.
+  - `platform/PlatformHostHelper.ios.kt`, `SettingsStorage.ios.kt`, `LocaleHelper.ios.kt` (3 `expect object`s); `StoragePermission.ios.kt`: `rememberStoragePermissionRequest`.
+  - `platform/BackupArchive.ios.kt`, `BackupFileHelper.ios.kt` (2 `expect object`s).
+  - `utils/PlatformSupport.ios.kt`: `systemFileSystem`, `userHomeDirectory`, `isWebPlatform`, `getDefaultBaseUrl`, `createToyHttpClient`.
+  - `utils/ImageResolver.ios.kt`: `resolveImageUri`, `resolveBitmapUri`, `selectDirectoryDialog`, `selectFileDialog`, `isDesktopPlatform`, `rememberImagePicker`, `formatTimestamp`.
+  - `utils/KeepScreenOn.ios.kt`: `KeepScreenOn`.
+  - `service/ImportExportServiceIos.kt`: `getCurrentDateString`.
+  - `ui/PlatformScrollbar.ios.kt`: `PlatformScrollbar`, `PlatformGridScrollbar`.
+  - Gate: `./gradlew :composeApp:compileKotlinIosSimulatorArm64` passes. **From here on, every step in Phases 1 and 2 ends with this gate** (replace the placeholder, compile iOS, then go on). Search for leftover placeholders before Step 2.6: `grep -rn 'iOS: Step' composeApp/src/iosMain` must find nothing.
 - [ ] 1.4: Implement `IosDatabase.ios.kt` (`IosToyDatabase` and `IosSqlCursor`, including `import cnames.structs.sqlite3` and `import cnames.structs.sqlite3_stmt` — BUG-015) in `composeApp/src/iosMain/kotlin/com/gepetto/toydb/database/` (Section 6.3.2).
 - [ ] 1.5: Implement `PlatformHostHelper.ios.kt`, `SettingsStorage.ios.kt`, `LocaleHelper.ios.kt` (device language from `NSGlobalDomain`, BUG-008), and `StoragePermission.ios.kt` in `composeApp/src/iosMain/kotlin/com/gepetto/toydb/platform/` (Section 6.4).
 - [ ] 1.6: Update `ToyCollectionAnalytics.kt` so `"iOS"` resolves to `"toy_collection_mobile_new_installation"` and `"toy_collection_mobile_home_impression"`, and add `"iOS"` assertions in `ToyCollectionAnalyticsTest.kt` (Section 6.4.1).
-- [ ] 1.7: Implement `PlatformSupport.ios.kt`, `ImageResolver.ios.kt` (photo picker checks `public.png`, `public.jpeg` for HEIC, `com.compuserve.gif`, and `UIImageJPEGRepresentation` fallback, writing to `NSTemporaryDirectory()` — BUG-009 & BUG-018), and `KeepScreenOn.ios.kt` in `composeApp/src/iosMain/kotlin/com/gepetto/toydb/utils/` (Section 6.5).
+- [ ] 1.7: Implement `PlatformSupport.ios.kt`, `ImageResolver.ios.kt` (same file lookup as Android, no folder listing — BUG-022; photo picker checks `public.png`, `public.jpeg` for HEIC, `com.compuserve.gif`, and `UIImageJPEGRepresentation` fallback, writing to `NSTemporaryDirectory()` — BUG-009 & BUG-018), and `KeepScreenOn.ios.kt` in `composeApp/src/iosMain/kotlin/com/gepetto/toydb/utils/` (Section 6.5).
 - [ ] 1.8: Add `renderTextBitmap` to `PlatformSupport.kt` with defaults **`textSize = 120f`, `textColor = 0xFF000000`** (same as `textAsBitmap`), delegating to `textAsBitmap` on Android/Desktop/Web and using Skia `Canvas`/`Font` on iOS so reference number badges render on iOS — BUG-001, Section 6.5.2. Use it in `ExplorerScreen.kt` and `MakerDirectoryScreen.kt`, and confirm visually on Desktop that badge size did not change.
 - [ ] 1.9: Move `isValidPhotoName` from `BackupArchive.android.kt` and `BackupArchive.desktop.kt` to `commonMain/.../platform/BackupArchive.kt` (Section 6.6.0). Gate: `./gradlew :composeApp:desktopTest`.
 
@@ -2668,6 +2717,7 @@ Execute these phases in strict sequential order. Tick each checkbox (`- [x]`) as
 
 ### Phase 3: `iosApp` Xcode Wrapper, Citadel SFTP Swift Bridge & Framework Linking
 - [x] 3.0: Owner decisions recorded in Section 4.3 (2026-11-30): OD-1 = `Toy Collection`; OD-2 = (B) `Library/Application Support/`, `data/` excluded from iCloud backup (already in Section 6.8).
+- [ ] 3.0a: Ask the owner for OD-3 (public `http://` Web Server URLs, Section 4.3) and record the answer. Without an answer, use the planning default (A), which is what Section 6.9.1 already contains.
 - [ ] 3.1: Create `ToyCollection/iosApp/project.yml` (iOS 17.0, Citadel `exactVersion: 0.12.1`, `SWIFT_VERSION: "5.0"`, `NSAllowsLocalNetworking`, native-architecture `pick_jdk21` in `preBuildScripts` — BUG-017), `Configuration/Base.xcconfig`, `iosApp/iOSApp.swift`, `iosApp/IosSftpBridgeImpl.swift` (Citadel SSH/SFTP bridge with `HostKeyDecisionBox` — BUG-016, `algorithms: .all` & blank `remoteDir` normalization — BUG-019, MD5 fingerprints — BUG-011, and modification-time preservation — BUG-010), `iosApp/PrivacyInfo.xcprivacy`, localized `iosApp/<lang>.lproj/InfoPlist.strings` (Section 6.9.7), and `Assets.xcassets/AppIcon.appiconset/` (`Contents.json` + lossless Pillow `AppIcon-1024.png`: square, opaque, no alpha, **not** pre-rounded — Section 6.9.6) (Section 6.9).
 - [ ] 3.2: Add `iosApp/iosApp.xcodeproj/`, `xcuserdata/`, and `iosApp/Configuration/Local.xcconfig` to `ToyCollection/.gitignore` (Rule 10). `iosApp/build/` (the `xcodebuild -derivedDataPath build` output, including Swift package checkouts) is already covered by the existing `build/` and `**/build/` lines; check with `git status` after the first build.
 - [ ] 3.3: Link standalone simulator and device frameworks:
@@ -2688,7 +2738,7 @@ Execute these phases in strict sequential order. Tick each checkbox (`- [x]`) as
 - [ ] 4.1: Boot the iPhone 17 simulator, install `iosApp.app`, and launch `com.gepetto.slotcarscollection`.
 - [ ] 4.2: Verify initial database setup and startup HTTP web sync:
   - Confirm `toydb.db` and `data/` exist in `Library/Application Support/` inside the simulator app container (`ls "$(xcrun simctl get_app_container booted com.gepetto.slotcarscollection data)/Library/Application Support"`), and that `data/` is excluded from backup (`xattr -l` on the folder shows `com.apple.metadata:com_apple_backup_excludeItem`).
-  - Confirm startup HTTP sync downloads `category_settings.json`, `carmaker.json`, and the 5 category toy lists from `https://gepetto.club/database/` and populates the Dashboard (1,567 active toys, total spent, estimated value, and 5 category cards).
+  - Confirm startup HTTP sync downloads `category_settings.json`, `carmaker.json`, and the category toy lists from `https://gepetto.club/database/` and populates the Dashboard. The toy count, total spent, estimated value, and category cards must be the same as on Desktop with the same Web Server URL (the numbers change when the server data changes, so do not compare with fixed numbers).
 - [ ] 4.3: Verify Navigation & Screens:
   - Home screen banner links (**Your Collection**, **Dashboard**, **Info**).
   - Dashboard -> Category Explorer (Slot Cars, Model Trains, Static Models, Model Kits, Others): verify search bar, maker filter chips, scale filter chips, reference number placeholder badges (`renderTextBitmap`), and lazy on-demand HTTP photo downloads (`SyncImage`).
@@ -2707,10 +2757,14 @@ Execute these phases in strict sequential order. Tick each checkbox (`- [x]`) as
 - [ ] 4.5: Verify Info Screen Tabs:
   - Check all 8 tabs (`About`, `Your Collection`, `General`, `Backup & Restore`, `Server Sync`, `Categories`, `Privacy Policy`, `Terms of Use`) across languages, including the **SFTP Server Setup Guide** button on the `Server Sync` tab, and confirm no raw HTML comment tags (`<!--`) or broken markdown symbols appear.
 - [ ] 4.6: Verify Dark Mode (`Cmd + Shift + A`), Landscape orientation (`Cmd + Left/Right Arrow` — switches bottom bar to side navigation rail), safe-area insets (Dynamic Island & home indicator), software keyboard (`imePadding`), and iPad simulator layout.
+- [ ] 4.6a: **Help text for iOS (Rev 5)**. `InfoScreen.filterPlatformContent` treats iOS like Android (`<!-- android -->` sections show on iOS), so change the text, not the filter. In all 6 languages (`en`, `de`, `es`, `fr`, `it`, `pt`), ASD-STE100, no LaTeX (workspace Rules 6 and 16):
+  - `<lang>_your_collection.md`, "Step 2": the bullet "**Android**: The application manages data storage automatically..." becomes "**Android and iOS**: ...".
+  - `<lang>_server_sync.md`, "Web Server URL": the example is `http://myserver.com/database`. Add one line: on iPhone and iPad, an internet server address must start with `https://`; `http://` works only for a server on your local network. (If the owner chooses OD-3 (B) or (C), change this line to match.)
+  - Confirm in the Info screen on iOS and Desktop that the new text shows and no `<!--` tag shows.
 - [ ] 4.7: Update `ToyCollection/.agents/HOW_IT_WORKS.md`, `ToyCollection/README.md`, `ToyCollection/.agents/TODO.txt`, and `~/valdetaro/.agents/AGENTS.md` to document the iOS target and build commands.
 - [ ] 4.8: Physical **iPhone 16** verification (with code owner):
-  - Copy `Local.xcconfig` with `DEVELOPMENT_TEAM` to `ToyCollection/iosApp/Configuration/Local.xcconfig`.
-  - Build, install, and launch on the iPhone 16 (Section 3.2).
+  - Copy `~/valdetaro/FunHouse/iosApp/Configuration/Local.xcconfig` (it holds only `DEVELOPMENT_TEAM`) to `ToyCollection/iosApp/Configuration/Local.xcconfig` (Section 3.2 item 1).
+  - Prepare the iPhone (Developer Mode, trust, `xcrun devicectl list devices`), then build, install, and launch on the iPhone 16 (Section 3.2 items 2 and 3).
   - Verify startup sync, photo hydration, photo picker (`PHPickerViewController`), backup/restore document picker, SFTP connection test & sync, dark/light mode, portrait/landscape, and persistence across app restarts.
 
 ### Phase 5: Analytics & Monetization (`gcadslib` iOS Bridge — Shared with FunHouse)
@@ -2734,6 +2788,7 @@ Execute these phases in strict sequential order. Tick each checkbox (`- [x]`) as
 | 2026-11-30 | Review Agent | **Rev 3**: Reviewed the plan against the current code (no code commits after Rev 2; versions and library pins unchanged and correct), the working FunHouse iOS port, the GepettoLabs sources, and the Citadel 0.12.1 sources. Changes: (1) one consolidated Gradle iOS block; `iosMain` from the default hierarchy (`getByName`, not `by creating`); `ktor-client-darwin` marked as already transitive. (2) `renderTextBitmap` default `textSize` 64f -> 120f (library default). (3) `LocaleHelper` reads the device language from `NSGlobalDomain` (BUG-008). (4) Photo picker requests `public.jpeg` and writes to the temp folder (BUG-009). (5) ZIP design fixed (DEFLATE, flag `0x0808`, data descriptors, ZIP64 when needed); `isValidPhotoName` moved to `commonMain`. (6) `BackupFileHelper`: main-thread UIKit, move instead of copy, documented contract difference. (7) SFTP: modification times kept on upload/download (BUG-010); MD5 colon-hex fingerprints like `sshj` (BUG-011); chunked upload. (8) Citadel pinned `exactVersion: 0.12.1`, deployment target iOS 17.0 (BUG-012), `SWIFT_VERSION 5.0`, `NSAllowsLocalNetworking`, `OTHER_LDFLAGS` as in FunHouse. (9) `Main.kt` path fixed to `iosMain/kotlin/Main.kt` and one-time setup guard. (10) New Section 6.10 iOS unit tests. (11) App icon, `InfoPlist.strings` texts, privacy policy update, version sync, owner decisions OD-1/OD-2 (Section 4.3). Correction to the review: `NIOSSHPublicKey.write(to:)` is public in Citadel's NIOSSH fork, so the Rev 2 fingerprint code compiled; only its format was changed. |
 | 2026-11-30 | Review Agent | **Rev 3.1**: Recorded owner decisions. OD-1: iOS display name `Toy Collection`. OD-2: data in `Library/Application Support/` (not `Documents/`), with `data/` (photos and `.html` pages) excluded from iCloud backup by `NSURLIsExcludedFromBackupKey` on every launch; `toydb.db` stays in iCloud backup. Updated Sections 4, 5.2, 6.5.1 (`userHomeDirectory` = `NSHomeDirectory()`), 6.8, Step 4.2 and BUG-003. |
 | 2026-11-30 | Review Agent | **Rev 4**: Compiler- and source-verified all Kotlin/Native 2.4.21 `cinterop`, ObjC/Swift export, and Citadel `0.12.1` snippets against the live codebase and local macOS `arm64` toolchain (`cinterop`, `kotlinc-native`, `xcrun swiftc -typecheck`). Fixes: (1) Added required `import cnames.structs.sqlite3` and `import cnames.structs.sqlite3_stmt` in `IosDatabase.ios.kt` (BUG-015). (2) Replaced nested `(Boolean) -> Unit` callback in `IosSftpBridge` (which exports `KotlinUnit` instead of `Void` in ObjC/Swift) with `interface IosHostKeyDecision` + Swift `HostKeyDecisionBox` and non-blocking coroutine launch (BUG-016). (3) Replaced `export JAVA_HOME="$(/usr/libexec/java_home -v 21)"` in `project.yml` `preBuildScripts` with native-architecture `pick_jdk21` so `x86_64` Rosetta JDK 21 cannot crash `cinterop` JNI on Apple Silicon (BUG-017), and aligned `project.yml` permission strings with `en.lproj/InfoPlist.strings`. (4) Expanded `ImageResolver.ios.kt` photo picker to support `public.png`, `public.jpeg` (HEIC conversion), `com.compuserve.gif`, and `UIImage.imageWithData` + `UIImageJPEGRepresentation` fallback (BUG-018). (5) Hardened Citadel `0.12.1` SFTP for `algorithms: .all`, blank `remoteDir` (`"."` / bare filename instead of `"/"`), `withHostKeyRetry` auto-retry on Citadel's 10-second handshake timeout when prompting for a new host key, and `CollectionWriteLock` + `db.transaction` + Coil cache eviction in `downloadData` (BUG-019). (6) Specified verified `platform.zlib` C-interop rules (`addressOf(0)` empty-array guard, 64-bit `uLong` `crc32`, little-endian Okio methods, `NSCalendar` MS-DOS timestamps) in Section 6.6.1 and `idleTimerDisabled` + UIKit z-order notes in Section 6.6.2 (BUG-020). (7) Replaced lossy JPEG app-icon flattening in Section 6.9.6 with lossless Python Pillow (`PIL.Image.alpha_composite`). |
+| 2026-11-30 | Review Agent | **Rev 5**: Reviewed against the current code (no code commits since Rev 1; working tree clean; versions, pins, paths, line numbers and all 22 `expect` declarations match) and the Citadel 0.12.1 source (latest tag, `.iOS(.v17)`, `connect(...algorithms:)`, `SSHAlgorithms.all`, `loginTimeout: .seconds(10)` in `ClientSession.swift:172`, `SFTPClient` method names). Changes: (1) `ImageResolver.ios.kt` uses the Android lookup with no folder listing (BUG-022). (2) New Step 1.3a: placeholder iOS actuals so `compileKotlinIosSimulatorArm64` is a gate from Phase 1; `cinteropSqlite3IosSimulatorArm64` gate in Step 1.3. (3) New owner decision OD-3 (public `http://` Web Server URLs; `base_url` is restored from backups) and Step 3.0a (BUG-023). (4) New Step 4.6a: iOS help text in `<lang>_your_collection.md` and `<lang>_server_sync.md`. (5) New Section 2.3 (JDKs on the owner's Mac); `pick_jdk21` falls back to Android Studio's JBR with a warning, else stops with an error; removed the unverified "JDK 25 fails" claim (BUG-017). (6) Section 3.2 / Step 4.8: iPhone 16 preparation (Developer Mode, trust, `xcrun devicectl list devices`) and `Local.xcconfig` copied from FunHouse. (7) New Section 5.3: intentional iOS differences from Android. (8) `IosSqlCursor.getString` returns `"5.0"` like Android/Desktop. (9) Step 4.2 compares Dashboard numbers with Desktop instead of fixed counts. (10) Clear analytics wording in 6.4.1. Android/Desktop blank SFTP Remote Folder bug recorded as BUG-021 (fixed outside this plan). |
 
 ---
 
@@ -2757,9 +2812,12 @@ Execute these phases in strict sequential order. Tick each checkbox (`- [x]`) as
 | BUG-014 | `PlatformSupport.kt` (`renderTextBitmap`) | Rev 2 default `textSize = 64f`; the library `textAsBitmap` default is `120F` and the call sites pass no size, so badges would shrink on Android, Desktop and Web. | Documented & Solved in Plan (Rev 3, Step 1.8) | Default `120f`. |
 | BUG-015 | `IosDatabase.ios.kt` (`sqlite3` cinterop) | `cinterop` on `sqlite3.def` places opaque C forward-declared structs `sqlite3` and `sqlite3_stmt` in `cnames.structs.*`, not `com.gepetto.toydb.sqlite3.*`. Without importing `cnames.structs.*`, `IosDatabase.ios.kt` fails to compile (`unresolved reference 'sqlite3'`). | Verified & Solved in Plan (Rev 4, Step 1.4) | Add `import cnames.structs.sqlite3` and `import cnames.structs.sqlite3_stmt` in `IosDatabase.ios.kt` (Section 6.3.2). |
 | BUG-016 | `IosSftpService.kt` / `IosSftpBridgeImpl.swift` | In Kotlin/Native 2.4.21 ObjC export, a nested function parameter `decisionCallback: (Boolean) -> Unit` inside `verifyHostKey` exports with return type `ComposeAppKotlinUnit *` instead of `Void`, causing Swift's `@escaping (KotlinBoolean) -> Void` to fail `IosSftpBridge` protocol conformance (`swiftc` error). | Verified & Solved in Plan (Rev 4, Step 2.3 & 3.1) | Define `interface IosHostKeyDecision { fun decide(accepted: Boolean) }`, launch a non-blocking coroutine in Kotlin, and pass a Swift `HostKeyDecisionBox` (`NSObject, IosHostKeyDecision`) (Sections 6.7.2 & 6.9.4). |
-| BUG-017 | `iosApp/project.yml` (`preBuildScripts`) | On Apple Silicon Macs with an `x86_64` JDK 21 installed in `/Library/Java/JavaVirtualMachines`, bare `/usr/libexec/java_home -v 21` selects `x86_64`, crashing Kotlin/Native `cinterop` with `UnsatisfiedLinkError: libkotlinxcinteropjvmcallbacks.dylib ... (have 'arm64', need 'x86_64')`. Meanwhile Android Studio's JBR may be JDK 25 (major version 69). | Verified & Solved in Plan (Rev 4, Step 3.1) | Use the `pick_jdk21` shell helper in `project.yml` `preBuildScripts` to match both `uname -m` (`arm64`) and JDK 21 across `java_home -a`, `~/.gradle/jdks/`, and `/Library/Java/JavaVirtualMachines/` (Sections 2.1 & 6.9.1). |
+| BUG-017 | `iosApp/project.yml` (`preBuildScripts`) | On Apple Silicon Macs with an `x86_64` JDK 21 installed in `/Library/Java/JavaVirtualMachines`, bare `/usr/libexec/java_home -v 21` selects `x86_64`, crashing Kotlin/Native `cinterop` with `UnsatisfiedLinkError: libkotlinxcinteropjvmcallbacks.dylib ... (have 'arm64', need 'x86_64')`. | Verified & Solved in Plan (Rev 4, Step 3.1; Rev 5 fallback) | Use the `pick_jdk21` shell helper in `project.yml` `preBuildScripts` to match both `uname -m` (`arm64`) and JDK 21 across `java_home -a`, `~/.gradle/jdks/`, and `/Library/Java/JavaVirtualMachines/`; then Android Studio's JBR with a warning; else stop with an error (Sections 2.1, 2.3 & 6.9.1). Rev 4 also said JDK 25 fails ("major version 69"); this was not verified and the owner builds with JBR 25 every day, so Rev 5 removed it. |
 | BUG-018 | `ImageResolver.ios.kt` photo picker | PNG screenshots and GIF/PNG manufacturer logos do not conform to `public.jpeg` on `NSItemProvider`, so requesting only `public.jpeg` fails silently (`onResult(null)`). | Verified & Solved in Plan (Rev 4, Step 1.7) | Check `public.png`, then `public.jpeg` (converts HEIC), then `com.compuserve.gif`, with a `public.image` -> `UIImage.imageWithData` -> `UIImageJPEGRepresentation(it, 0.92)` fallback (Section 6.5.3). |
 | BUG-019 | `IosSftpService.kt` & `IosSftpBridgeImpl.swift` | (1) Default Citadel algorithms omit RSA / older DH groups used by many NAS/home SFTP servers; (2) blank `remoteDir` produced `"/$fileName"` (filesystem root `/`) and `listDirectory(atPath: "")`; (3) Citadel 0.12.1 hardcodes a 10s SSH handshake `loginTimeout` (`ClientSession.swift:170`), timing out if the user takes >10s on the host-key dialog; (4) `downloadData` ran ~1,567 row imports outside `CollectionWriteLock` / `db.transaction` and left stale images in Coil cache. | Verified & Solved in Plan (Rev 4, Step 2.3 & 3.1) | Pass `algorithms: .all`; normalize blank `remoteDir` to `"."` / bare `fileName`; add `withHostKeyRetry` + refreshed `approvedFingerprints`; wrap SFTP JSON imports in `CollectionWriteLock.mutex.withLock { db.transaction { ... } }` and clear Coil's memory/disk caches (Sections 6.7.2 & 6.9.4). |
 | BUG-020 | `BackupArchive.ios.kt` & `BackupFileHelper.ios.kt` | On Kotlin/Native 64-bit iOS, `ByteArray(0).usePinned { it.addressOf(0) }` throws `ArrayIndexOutOfBoundsException`, `platform.zlib.crc32` takes `uLong` (`ULong`) and `CPointer<UByteVar>`, Okio `writeShort`/`writeInt` are big-endian (ZIP requires `*Le`), and large backup streaming can trigger iOS screen sleep. | Verified & Solved in Plan (Rev 4, Step 2.1 & 2.2) | Guard `bytes.isEmpty()` before `usePinned`, cast `ByteArray` via `asUByteArray()`, use Okio `*Le` methods and `NSCalendar` MS-DOS date/time helpers, and set `idleTimerDisabled = true` during backup write (Sections 6.6.1 & 6.6.2). |
+| BUG-021 | `AndroidSftpService.kt` & `DesktopSftpService.kt` (not iOS) | With a blank SFTP Remote Folder, remote paths are built as `"" + "/" + fileName` = `"/fileName"` (the server's root folder, not the SFTP home folder), and `sftp.ls("")` is used. On a normal Linux server, Upload to Cloud fails with "permission denied"; on servers that lock users into their home folder it works by chance. | Fixed outside this plan (2026-11-30, uncommitted, owner to review) | Shared helpers `sftpRemotePath` / `sftpRemoteListDir` in `commonMain/.../service/SftpService.kt`; blank folder = bare file name and `"."`; no `mkdirs` for a blank folder. iOS already behaves this way (BUG-019). |
+| BUG-022 | `ImageResolver.ios.kt` (plan Rev 4) | `resolveImageUri` / `resolveBitmapUri` listed the whole `data/` folder on every missed lookup (case-insensitive fallback). With thousands of photos and on-demand downloads, each grid card would read the folder. | Documented & Solved in Plan (Rev 5, Step 1.7) | Same lookup as `ImageResolver.android.kt`: exact name, then `prefix + refNum + ext` for each extension. No listing. |
+| BUG-023 | `iosApp/project.yml` (App Transport Security) | `base_url` is a portable setting, so a restored Desktop/Android backup can bring a public `http://` Web Server URL. iOS blocks it, so photo loading and web sync fail. | Open — owner decision OD-3 (Step 3.0a) | Planning default (A): local-network `http://` only, help text says `https://` (Step 4.6a). |
 
 *(Agents executing this plan: Add new entries above whenever a bug, compiler error, or runtime issue is encountered during implementation!)*
