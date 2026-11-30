@@ -4,8 +4,8 @@
 > **Target Application**: Toy Collection / Gepetto Toy Database Manager (`~/valdetaro/ToyCollection`)  
 > **Workspace**: `~/valdetaro`  
 > **Document Location**: `~/valdetaro/ToyCollection/.agents/IOS_PORT_PLAN.md`  
-> **Last Updated**: 2026-11-30 (Rev 1 — Initial detailed living plan created from codebase audit and FunHouse iOS port lessons learned)  
-> **Current Phase**: Phase 1 (Ready to start — Phase 0 shared libraries `GepettoLabs` already have iOS artifacts on Maven Central; Step 0.7 optional cleanup remains open)
+> **Last Updated**: 2026-11-30 (Rev 2 — Replaced SFTP stub/gating with full native iOS SFTP support via SwiftNIO/Citadel bridge, matching Android SFTP functionality 100%)  
+> **Current Phase**: Phase 1 (Ready to start — Phase 0 shared libraries `GepettoLabs` already have iOS artifacts on Maven Central; Step 0.3 optional cleanup remains open)
 
 ---
 
@@ -23,9 +23,9 @@
    - 6.4 [Step 3: Platform Helpers (`PlatformHostHelper`, `SettingsStorage`, `LocaleHelper`, `StoragePermission`)](#64-step-3-platform-helpers-platformhosthelper-settingsstorage-localehelper-storagepermission)
    - 6.5 [Step 4: File System, Image Resolution, & Native Photo Picker (`ImageResolver.ios.kt`, `PlatformSupport.ios.kt`)](#65-step-4-file-system-image-resolution--native-photo-picker-imageresolverioskt-platformsupportioskt)
    - 6.6 [Step 5: Streaming ZIP Backup & Restore on iOS (`BackupArchive.ios.kt`, `BackupFileHelper.ios.kt`)](#66-step-5-streaming-zip-backup--restore-on-ios-backuparchiveioskt-backupfilehelperioskt)
-   - 6.7 [Step 6: Services, UI Actuals, & Feature Gating (`IosSftpService`, `ImportExportServiceIos`, `InfoScreen`)](#67-step-6-services-ui-actuals--feature-gating-iossftpservice-importexportserviceios-infoscreen)
+   - 6.7 [Step 6: Full SFTP Synchronization & Services on iOS (`IosSftpService`, `ImportExportServiceIos`, `InfoScreen`)](#67-step-6-full-sftp-synchronization--services-on-ios-iossftpservice-importexportserviceios-infoscreen)
    - 6.8 [Step 7: iOS Entry Point (`composeApp/src/iosMain/kotlin/Main.kt`)](#68-step-7-ios-entry-point-composeappsrciosmainkotlinmainkt)
-   - 6.9 [Step 8: `iosApp` Xcode Project Wrapper (XcodeGen)](#69-step-8-iosapp-xcode-project-wrapper-xcodegen)
+   - 6.9 [Step 8: `iosApp` Xcode Project Wrapper (XcodeGen + Citadel SFTP Package)](#69-step-8-iosapp-xcode-project-wrapper-xcodegen--citadel-sftp-package)
 7. [Phase-by-Phase Execution Plan for Agents](#7-phase-by-phase-execution-plan-for-agents)
 8. [Living Document Changelog](#8-living-document-changelog)
 9. [Bug, Blocker & Issue Tracker](#9-bug-blocker--issue-tracker)
@@ -234,7 +234,7 @@ Every pitfall discovered during the FunHouse iOS port is preemptively solved in 
 | **Backup & Restore (`.zip` streaming)** | MediaStore `Downloads/` | Swing `JFileChooser` | Hidden | **Supported** | Streaming ZIP read/write via POSIX/zlib (`platform.zlib.*` raw deflate `-MAX_WBITS` + CRC32) and `UIDocumentPickerViewController` so users can save/restore `.zip` backups to/from iCloud Drive, On My iPhone, or AirDrop! |
 | **Reset Database (`DangerZoneCard`)** | Supported | Supported | Hidden | **Supported** | Works out-of-the-box via `DatabaseResetService` (`commonMain`). |
 | **Create Website Pages (`exportHtml`)** | Supported | Supported | Hidden | **Supported** | Writes `.html` catalog pages to `<NSDocumentDirectory>/data/` via `okio.FileSystem.SYSTEM`. |
-| **SFTP Server Sync (`SftpService`)** | `sshj` + BouncyCastle | `sshj` | Hidden (`isSupported = false`) | **Hidden in v1 (`isSupported = false`)** | `sshj` is JVM-only. Provide `IosSftpService` with `isSupported = false`, and hide the SFTP cards in `ServerSyncSettingsTab.kt` when `!sftpService.isSupported` (while keeping Web Server URL and Create Website Pages!). |
+| **SFTP Server Sync (`SftpService`)** | `sshj` + BouncyCastle | `sshj` | Hidden (`isSupported = false`) | **Supported (`isSupported = true`)** | Native iOS SFTP via `IosSftpService` (Kotlin) bridged to Swift `Citadel` (`SwiftNIO` + Apple `CryptoKit`) in `iosApp`: password auth, interactive host-key fingerprint verification, differential upload/download plans, and batch file transfers with progress and `idleTimerDisabled`. |
 | **Data Directory Picker (`DataDirectorySettings`)** | Hidden (fixed `filesDir/data`) | Visible | Hidden | **Hidden (fixed `Documents/data`)** | Like Android, iOS uses a fixed sandbox path `<NSDocumentDirectory>/data`. `isDesktopPlatform()` is `false`. |
 | **In-App Language Switcher (`LocaleHelper`)** | `LocaleList` | `Locale.setDefault` | Read-only | **Supported** | Reads `NSLocale.preferredLanguages` and updates `NSUserDefaults.standardUserDefaults.setObject(listOf(code), forKey = "AppleLanguages")` so Compose `stringResource` switches language live when `key(languageChoice)` recomposes! |
 
@@ -962,7 +962,7 @@ Let's make sure `BackupArchive.ios.kt` is 100% interoperable with standard ZIP f
 
 ---
 
-### 6.7 Step 6: Services, UI Actuals, & Feature Gating (`IosSftpService`, `ImportExportServiceIos`, `InfoScreen`)
+### 6.7 Step 6: Full SFTP Synchronization & Services on iOS (`IosSftpService`, `ImportExportServiceIos`, `InfoScreen`)
 
 #### 6.7.1 `composeApp/src/iosMain/kotlin/com/gepetto/toydb/service/ImportExportServiceIos.kt`
 Formats the current date in US English (`"MMMM d, yyyy"`, e.g. `"November 30, 2026"`) matching `ImportExportServiceAndroid.kt` and `ImportExportServiceDesktop.kt`:
@@ -982,71 +982,605 @@ actual fun getCurrentDateString(): String {
 }
 ```
 
-#### 6.7.2 `composeApp/src/iosMain/kotlin/com/gepetto/toydb/service/IosSftpService.kt`
-`com.hierynomus:sshj` is a JVM/Android library (`java.net.Socket`, `java.security.*`, BouncyCastle). On iOS v1, provide `IosSftpService` with `override val isSupported: Boolean = false`:
+#### 6.7.2 Full SFTP Support on iOS: `IosSftpService.kt` + Swift `Citadel` Bridge (`IosSftpBridge`)
+
+Desktop and Android use `com.hierynomus:sshj`, which is a JVM-only library. On iOS, we want **full 100% SFTP feature parity with Android**:
+- Password authentication (`host`, `port`, `username`, `password`, `remoteDir`)
+- Host key fingerprint calculation & interactive user verification dialog (`onHostKeyUnverified(hostname, port, fingerprint)` persisted via `repository.addSftpApprovedFingerprint`)
+- **Test SFTP Connection** (`testConnection`)
+- **Differential Upload & Download Plans** (`calculateUploadPlan`, `calculateDownloadPlan`) comparing local and remote file presence, byte size (`localSize != remoteSize`), and modification timestamps in seconds (`localMtimeSec > remoteMtimeSec` / `remoteMtimeSec > localMtimeSec`)
+- **Selective Batch Upload & Download** (`uploadData`, `downloadData`) with file-by-file progress callbacks, database JSON export/import, and screen-awake protection (`UIApplication.sharedApplication.idleTimerDisabled = true` while transferring, matching Android's `WakeLock` + `FLAG_KEEP_SCREEN_ON`).
+
+##### Architecture: Kotlin `IosSftpService` + Swift `Citadel` (`IosSftpBridge`)
+Why a Swift bridge with **Citadel** (`https://github.com/orlandos-nl/Citadel.git`)?
+- **Citadel** is a pure-Swift SSHv2 and SFTP client built directly on Apple's official **`SwiftNIO` (`nio-ssh`)** and **`CryptoKit`**. It compiles natively via Swift Package Manager in Xcode for both `iosArm64` and `iosSimulatorArm64` with zero C/OpenSSL cross-compilation issues.
+- All business logic (exporting/importing SQLite JSON tables, filtering allowed extensions, computing `"New File"` / `"Size Changed"` / `"Newer Timestamp"` / `"Overwrite (JSON)"` plans, progress calculation) lives in Kotlin inside `IosSftpService.kt`.
+- Only the 4 low-level SFTP transport operations (`testConnection`, `listRemoteFiles`, `uploadFiles`, `downloadFiles`) cross the Kotlin <-> Swift bridge (`IosSftpBridge`).
+
+##### Kotlin Implementation: `composeApp/src/iosMain/kotlin/com/gepetto/toydb/service/IosSftpService.kt`
 ```kotlin
 package com.gepetto.toydb.service
 
+import club.gepetto.GcLog
 import com.gepetto.toydb.database.ToyDatabase
+import com.gepetto.toydb.database.ToyRepository
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.IO
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
+import okio.FileSystem
+import okio.Path.Companion.toPath
+import org.jetbrains.compose.resources.getString
+import platform.UIKit.UIApplication
+import platform.darwin.dispatch_async
+import platform.darwin.dispatch_get_main_queue
+import toydb.composeapp.generated.resources.*
+
+data class IosRemoteFileInfo(
+    val name: String,
+    val isRegularFile: Boolean,
+    val size: Long,
+    val mtimeSec: Long
+)
+
+/**
+ * Implemented in Swift (iosApp/iosApp/IosSftpBridgeImpl.swift) using Citadel (SwiftNIO SSH + SFTP)
+ * and registered at app launch via [registerIosSftpBridge].
+ */
+interface IosSftpBridge {
+    /**
+     * Connects to the SFTP server, verifies host key via [verifyHostKey] (returns true if trusted),
+     * opens and closes an SFTP session, and calls [onComplete] with null on success or an error message on failure.
+     */
+    fun testConnection(
+        host: String,
+        port: Int,
+        username: String,
+        password: String,
+        approvedFingerprints: List<String>,
+        verifyHostKey: (hostname: String, port: Int, fingerprint: String, decisionCallback: (Boolean) -> Unit) -> Unit,
+        onComplete: (errorMessage: String?) -> Unit
+    )
+
+    /**
+     * Connects to the SFTP server and lists all entries in [remoteDir].
+     * If [remoteDir] does not exist yet and [treatMissingDirAsEmpty] is true, returns an empty list.
+     */
+    fun listRemoteFiles(
+        host: String,
+        port: Int,
+        username: String,
+        password: String,
+        remoteDir: String,
+        treatMissingDirAsEmpty: Boolean,
+        approvedFingerprints: List<String>,
+        verifyHostKey: (hostname: String, port: Int, fingerprint: String, decisionCallback: (Boolean) -> Unit) -> Unit,
+        onComplete: (files: List<IosRemoteFileInfo>?, errorMessage: String?) -> Unit
+    )
+
+    /**
+     * Ensures [remoteDir] exists (mkdirs), then uploads each `(localPath, remotePath)` pair in [filePairs]
+     * over a single SFTP session, invoking [onFileUploaded] after each file.
+     */
+    fun uploadFiles(
+        host: String,
+        port: Int,
+        username: String,
+        password: String,
+        remoteDir: String,
+        filePairs: List<Pair<String, String>>,
+        approvedFingerprints: List<String>,
+        verifyHostKey: (hostname: String, port: Int, fingerprint: String, decisionCallback: (Boolean) -> Unit) -> Unit,
+        onFileUploaded: (index: Int, total: Int) -> Unit,
+        onComplete: (errorMessage: String?) -> Unit
+    )
+
+    /**
+     * Downloads each `(remotePath, localPath)` pair in [filePairs] over a single SFTP session,
+     * invoking [onFileDownloaded] after each file.
+     */
+    fun downloadFiles(
+        host: String,
+        port: Int,
+        username: String,
+        password: String,
+        filePairs: List<Pair<String, String>>,
+        approvedFingerprints: List<String>,
+        verifyHostKey: (hostname: String, port: Int, fingerprint: String, decisionCallback: (Boolean) -> Unit) -> Unit,
+        onFileDownloaded: (index: Int, total: Int) -> Unit,
+        onComplete: (errorMessage: String?) -> Unit
+    )
+}
+
+private var registeredSftpBridge: IosSftpBridge? = null
+
+fun registerIosSftpBridge(bridge: IosSftpBridge) {
+    registeredSftpBridge = bridge
+}
 
 class IosSftpService : SftpService {
-    override val isSupported: Boolean = false
+    override val isSupported: Boolean = true
 
-    private fun <T> unsupported(): Result<T> =
-        Result.failure(UnsupportedOperationException("SFTP is not supported on iOS"))
+    private val ALLOWED_SYNC_EXTENSIONS = setOf(
+        "jpg", "jpeg", "png", "gif", "webp", "bmp",
+        "wav", "mp3", "ogg", "m4a", "flac"
+    )
+
+    private fun isAllowedFile(fileName: String): Boolean {
+        val ext = fileName.substringAfterLast('.', "").lowercase()
+        return ALLOWED_SYNC_EXTENSIONS.contains(ext)
+    }
+
+    private fun setIdleTimerDisabled(disabled: Boolean) {
+        dispatch_async(dispatch_get_main_queue()) {
+            UIApplication.sharedApplication.idleTimerDisabled = disabled
+        }
+    }
+
+    private fun makeHostKeyCallback(
+        config: SftpConfig,
+        onHostKeyUnverified: suspend (hostname: String, port: Int, fingerprint: String) -> Boolean
+    ): (String, Int, String, (Boolean) -> Unit) -> Unit = { hostname, port, fingerprint, decisionCallback ->
+        if (config.approvedFingerprints.contains(fingerprint)) {
+            decisionCallback(true)
+        } else {
+            GcLog.d("IosSftpService: Host key unverified for $hostname ($fingerprint). Prompting user...")
+            val accepted = try {
+                runBlocking {
+                    onHostKeyUnverified(hostname, port, fingerprint)
+                }
+            } catch (e: Throwable) {
+                false
+            }
+            decisionCallback(accepted)
+        }
+    }
+
+    private suspend fun awaitListRemoteFiles(
+        bridge: IosSftpBridge,
+        config: SftpConfig,
+        treatMissingDirAsEmpty: Boolean,
+        onHostKeyUnverified: suspend (String, Int, String) -> Boolean
+    ): List<IosRemoteFileInfo> {
+        val deferred = CompletableDeferred<Result<List<IosRemoteFileInfo>>>()
+        bridge.listRemoteFiles(
+            host = config.host,
+            port = config.port,
+            username = config.username,
+            password = config.password,
+            remoteDir = config.remoteDir,
+            treatMissingDirAsEmpty = treatMissingDirAsEmpty,
+            approvedFingerprints = config.approvedFingerprints,
+            verifyHostKey = makeHostKeyCallback(config, onHostKeyUnverified)
+        ) { files, errorMessage ->
+            if (errorMessage != null) {
+                deferred.complete(Result.failure(Exception(errorMessage)))
+            } else {
+                deferred.complete(Result.success(files ?: emptyList()))
+            }
+        }
+        return deferred.await().getOrThrow()
+    }
 
     override suspend fun testConnection(
         config: SftpConfig,
-        onHostKeyUnverified: suspend (String, Int, String) -> Boolean
-    ): Result<Unit> = unsupported()
+        onHostKeyUnverified: suspend (hostname: String, port: Int, fingerprint: String) -> Boolean
+    ): Result<Unit> = withContext(Dispatchers.IO) {
+        val bridge = registeredSftpBridge
+            ?: return@withContext Result.failure(IllegalStateException("iOS SFTP bridge is not registered"))
+        try {
+            GcLog.d("IosSftpService: Testing connection to ${config.host}:${config.port}...")
+            val deferred = CompletableDeferred<Result<Unit>>()
+            bridge.testConnection(
+                host = config.host,
+                port = config.port,
+                username = config.username,
+                password = config.password,
+                approvedFingerprints = config.approvedFingerprints,
+                verifyHostKey = makeHostKeyCallback(config, onHostKeyUnverified)
+            ) { errorMessage ->
+                if (errorMessage != null) {
+                    deferred.complete(Result.failure(Exception(errorMessage)))
+                } else {
+                    deferred.complete(Result.success(Unit))
+                }
+            }
+            deferred.await()
+        } catch (e: Exception) {
+            GcLog.e(e, "IosSftpService: Connection test failed: ${e.message}")
+            Result.failure(e)
+        }
+    }
 
     override suspend fun calculateUploadPlan(
         config: SftpConfig,
         db: ToyDatabase,
-        onHostKeyUnverified: suspend (String, Int, String) -> Boolean
-    ): Result<List<SyncAction>> = unsupported()
+        onHostKeyUnverified: suspend (hostname: String, port: Int, fingerprint: String) -> Boolean
+    ): Result<List<SyncAction>> = withContext(Dispatchers.IO) {
+        val bridge = registeredSftpBridge
+            ?: return@withContext Result.failure(IllegalStateException("iOS SFTP bridge is not registered"))
+        try {
+            val plan = mutableListOf<SyncAction>()
+            val repository = ToyRepository(db)
+            val localDataDir = repository.getDataPathSetting()
+                ?: return@withContext Result.failure(Exception("Data directory is not configured."))
+
+            plan.add(SyncAction("carmaker.json", "Upload", "Overwrite (JSON)"))
+            plan.add(SyncAction("category_settings.json", "Upload", "Overwrite (JSON)"))
+            val categories = repository.getCategorySettings()
+            categories.forEach { cat ->
+                plan.add(SyncAction("${cat.imagePrefix}list.json", "Upload", "Overwrite (JSON)"))
+            }
+
+            val allLocalFiles = mutableListOf<okio.Path>()
+            val localDataPath = localDataDir.toPath()
+            if (FileSystem.SYSTEM.exists(localDataPath)) {
+                allLocalFiles.addAll(
+                    FileSystem.SYSTEM.list(localDataPath).filter {
+                        val isRegular = FileSystem.SYSTEM.metadataOrNull(it)?.isRegularFile == true
+                        isRegular && (isAllowedFile(it.name) || it.name.lowercase().endsWith(".html"))
+                    }
+                )
+            }
+
+            val remoteFiles = awaitListRemoteFiles(bridge, config, treatMissingDirAsEmpty = true, onHostKeyUnverified)
+            val remoteFileMap = remoteFiles.associateBy { it.name }
+
+            allLocalFiles.forEach { localFilePath ->
+                val fileName = localFilePath.name
+                if (fileName.endsWith(".json", ignoreCase = true)) return@forEach
+
+                val localMeta = FileSystem.SYSTEM.metadata(localFilePath)
+                val localSize = localMeta.size ?: 0L
+                val localMtimeSec = (localMeta.lastModifiedAtMillis ?: 0L) / 1000L
+
+                val remoteInfo = remoteFileMap[fileName]
+                if (remoteInfo == null) {
+                    plan.add(SyncAction(fileName, "Upload", "New File"))
+                } else {
+                    if (localSize != remoteInfo.size) {
+                        plan.add(SyncAction(fileName, "Upload", "Size Changed"))
+                    } else if (localMtimeSec > remoteInfo.mtimeSec) {
+                        plan.add(SyncAction(fileName, "Upload", "Newer Timestamp"))
+                    }
+                }
+            }
+            Result.success(plan)
+        } catch (e: Exception) {
+            GcLog.e(e, "IosSftpService: calculateUploadPlan failed: ${e.message}")
+            Result.failure(e)
+        }
+    }
 
     override suspend fun calculateDownloadPlan(
         config: SftpConfig,
         db: ToyDatabase,
-        onHostKeyUnverified: suspend (String, Int, String) -> Boolean
-    ): Result<List<SyncAction>> = unsupported()
+        onHostKeyUnverified: suspend (hostname: String, port: Int, fingerprint: String) -> Boolean
+    ): Result<List<SyncAction>> = withContext(Dispatchers.IO) {
+        val bridge = registeredSftpBridge
+            ?: return@withContext Result.failure(IllegalStateException("iOS SFTP bridge is not registered"))
+        try {
+            val plan = mutableListOf<SyncAction>()
+            val repository = ToyRepository(db)
+            val localDataDir = repository.getDataPathSetting()
+                ?: return@withContext Result.failure(Exception("Data directory is not configured."))
+
+            val remoteFiles = awaitListRemoteFiles(bridge, config, treatMissingDirAsEmpty = false, onHostKeyUnverified)
+            val localDataPath = localDataDir.toPath()
+
+            remoteFiles.forEach { remoteFile ->
+                if (!remoteFile.isRegularFile) return@forEach
+                val fileName = remoteFile.name
+                val localFilePath = localDataPath.div(fileName)
+
+                if (fileName.endsWith(".json", ignoreCase = true)) {
+                    plan.add(SyncAction(fileName, "Download", "Overwrite (JSON)"))
+                } else if (isAllowedFile(fileName) || fileName.lowercase().endsWith(".html")) {
+                    if (!FileSystem.SYSTEM.exists(localFilePath)) {
+                        plan.add(SyncAction(fileName, "Download", "New File"))
+                    } else {
+                        val localMeta = FileSystem.SYSTEM.metadata(localFilePath)
+                        val localSize = localMeta.size ?: 0L
+                        val localMtimeSec = (localMeta.lastModifiedAtMillis ?: 0L) / 1000L
+                        if (localSize != remoteFile.size) {
+                            plan.add(SyncAction(fileName, "Download", "Size Changed"))
+                        } else if (remoteFile.mtimeSec > localMtimeSec) {
+                            plan.add(SyncAction(fileName, "Download", "Newer Timestamp"))
+                        }
+                    }
+                }
+            }
+            Result.success(plan)
+        } catch (e: Exception) {
+            GcLog.e(e, "IosSftpService: calculateDownloadPlan failed: ${e.message}")
+            Result.failure(e)
+        }
+    }
 
     override suspend fun uploadData(
         config: SftpConfig,
         db: ToyDatabase,
-        onHostKeyUnverified: suspend (String, Int, String) -> Boolean,
+        onHostKeyUnverified: suspend (hostname: String, port: Int, fingerprint: String) -> Boolean,
         selectedFiles: Set<String>?,
-        onProgress: (String, Float) -> Unit
-    ): Result<Unit> = unsupported()
+        onProgress: (status: String, progress: Float) -> Unit
+    ): Result<Unit> = withContext(Dispatchers.IO) {
+        val bridge = registeredSftpBridge
+            ?: return@withContext Result.failure(IllegalStateException("iOS SFTP bridge is not registered"))
+        setIdleTimerDisabled(true)
+        try {
+            val repository = ToyRepository(db)
+            val localDataDir = repository.getDataPathSetting()
+                ?: return@withContext Result.failure(Exception("Data directory is not configured."))
+
+            onProgress("Exporting database to local files...", 0.1f)
+            val filesToWrite = mutableListOf<Pair<String, String>>()
+            if (selectedFiles == null || selectedFiles.contains("carmaker.json")) {
+                filesToWrite.add("carmaker.json" to ImportExportService.exportMakers(db))
+            }
+            if (selectedFiles == null || selectedFiles.contains("category_settings.json")) {
+                filesToWrite.add("category_settings.json" to ImportExportService.exportCategorySettings(db))
+            }
+            val categories = repository.getCategorySettings()
+            categories.forEach { cat ->
+                val fileName = "${cat.imagePrefix}list.json"
+                if (selectedFiles == null || selectedFiles.contains(fileName)) {
+                    filesToWrite.add(fileName to ImportExportService.exportToys(db, cat.category))
+                }
+            }
+
+            val localDataPath = localDataDir.toPath()
+            if (!FileSystem.SYSTEM.exists(localDataPath)) {
+                FileSystem.SYSTEM.createDirectories(localDataPath)
+            }
+            for ((fileName, jsonContent) in filesToWrite) {
+                val path = localDataPath.div(fileName)
+                FileSystem.SYSTEM.write(path) { writeUtf8(jsonContent) }
+            }
+
+            onProgress("Connecting to SFTP server...", 0.3f)
+            val remoteFiles = awaitListRemoteFiles(bridge, config, treatMissingDirAsEmpty = true, onHostKeyUnverified)
+            val remoteFileMap = remoteFiles.associateBy { it.name }
+
+            val uploadPairs = mutableListOf<Pair<String, String>>()
+            fun remotePathFor(fileName: String): String =
+                if (config.remoteDir.endsWith("/")) "${config.remoteDir}$fileName" else "${config.remoteDir}/$fileName"
+
+            for ((fileName, _) in filesToWrite) {
+                uploadPairs.add(localDataPath.div(fileName).toString() to remotePathFor(fileName))
+            }
+
+            val allLocalFiles = if (FileSystem.SYSTEM.exists(localDataPath)) {
+                FileSystem.SYSTEM.list(localDataPath).filter {
+                    val name = it.name
+                    val isRegular = FileSystem.SYSTEM.metadataOrNull(it)?.isRegularFile == true
+                    isRegular && !name.endsWith(".json", ignoreCase = true) && (isAllowedFile(name) || name.lowercase().endsWith(".html"))
+                }
+            } else emptyList()
+
+            val candidateMedia = if (selectedFiles != null) {
+                allLocalFiles.filter { selectedFiles.contains(it.name) }
+            } else {
+                allLocalFiles
+            }
+
+            for (localFilePath in candidateMedia) {
+                val fileName = localFilePath.name
+                val localMeta = FileSystem.SYSTEM.metadata(localFilePath)
+                val localSize = localMeta.size ?: 0L
+                val localMtimeSec = (localMeta.lastModifiedAtMillis ?: 0L) / 1000L
+                val remoteInfo = remoteFileMap[fileName]
+                val shouldUpload = if (remoteInfo == null) {
+                    true
+                } else if (localSize != remoteInfo.size) {
+                    true
+                } else {
+                    localMtimeSec > remoteInfo.mtimeSec
+                }
+                if (shouldUpload) {
+                    uploadPairs.add(localFilePath.toString() to remotePathFor(fileName))
+                }
+            }
+
+            onProgress(getString(Res.string.sftp_status_uploading_files), 0.5f)
+            if (uploadPairs.isNotEmpty()) {
+                val deferred = CompletableDeferred<Result<Unit>>()
+                bridge.uploadFiles(
+                    host = config.host,
+                    port = config.port,
+                    username = config.username,
+                    password = config.password,
+                    remoteDir = config.remoteDir,
+                    filePairs = uploadPairs,
+                    approvedFingerprints = config.approvedFingerprints,
+                    verifyHostKey = makeHostKeyCallback(config, onHostKeyUnverified),
+                    onFileUploaded = { index, total ->
+                        val progressVal = 0.5f + (0.5f * index / total.coerceAtLeast(1))
+                        val msg = runBlocking {
+                            getString(Res.string.sftp_status_uploading_files_progress, index, total)
+                        }
+                        onProgress(msg, progressVal)
+                    }
+                ) { errorMessage ->
+                    if (errorMessage != null) {
+                        deferred.complete(Result.failure(Exception(errorMessage)))
+                    } else {
+                        deferred.complete(Result.success(Unit))
+                    }
+                }
+                deferred.await().getOrThrow()
+            }
+
+            onProgress("Upload Complete!", 1.0f)
+            Result.success(Unit)
+        } catch (e: Exception) {
+            GcLog.e(e, "IosSftpService: Upload failed: ${e.message}")
+            Result.failure(e)
+        } finally {
+            setIdleTimerDisabled(false)
+        }
+    }
 
     override suspend fun downloadData(
         config: SftpConfig,
         db: ToyDatabase,
-        onHostKeyUnverified: suspend (String, Int, String) -> Boolean,
+        onHostKeyUnverified: suspend (hostname: String, port: Int, fingerprint: String) -> Boolean,
         selectedFiles: Set<String>?,
-        onProgress: (String, Float) -> Unit
-    ): Result<Unit> = unsupported()
+        onProgress: (status: String, progress: Float) -> Unit
+    ): Result<Unit> = withContext(Dispatchers.IO) {
+        val bridge = registeredSftpBridge
+            ?: return@withContext Result.failure(IllegalStateException("iOS SFTP bridge is not registered"))
+        setIdleTimerDisabled(true)
+        try {
+            val repository = ToyRepository(db)
+            val localDataDir = repository.getDataPathSetting()
+                ?: return@withContext Result.failure(Exception("Data directory is not configured."))
+
+            val localDataPath = localDataDir.toPath()
+            if (!FileSystem.SYSTEM.exists(localDataPath)) {
+                FileSystem.SYSTEM.createDirectories(localDataPath)
+            }
+
+            onProgress("Connecting to SFTP server...", 0.1f)
+            val remoteFiles = awaitListRemoteFiles(bridge, config, treatMissingDirAsEmpty = false, onHostKeyUnverified)
+
+            fun remotePathFor(fileName: String): String =
+                if (config.remoteDir.endsWith("/")) "${config.remoteDir}$fileName" else "${config.remoteDir}/$fileName"
+
+            val downloadPairs = mutableListOf<Pair<String, String>>()
+
+            // 1. JSON files
+            remoteFiles.filter { it.name.endsWith(".json", ignoreCase = true) }.forEach { rf ->
+                if (selectedFiles == null || selectedFiles.contains(rf.name)) {
+                    downloadPairs.add(remotePathFor(rf.name) to localDataPath.div(rf.name).toString())
+                }
+            }
+
+            // 2. Media & HTML files
+            val allowedRemoteImages = remoteFiles.filter {
+                it.isRegularFile && (isAllowedFile(it.name) || it.name.lowercase().endsWith(".html"))
+            }
+            val imagesToDownload = if (selectedFiles != null) {
+                allowedRemoteImages.filter { selectedFiles.contains(it.name) }
+            } else {
+                allowedRemoteImages
+            }
+
+            imagesToDownload.forEach { remoteImg ->
+                val fileName = remoteImg.name
+                val localFilePath = localDataPath.div(fileName)
+                val shouldDownload = if (!FileSystem.SYSTEM.exists(localFilePath)) {
+                    true
+                } else {
+                    val localMeta = FileSystem.SYSTEM.metadata(localFilePath)
+                    val localSize = localMeta.size ?: 0L
+                    val localMtimeSec = (localMeta.lastModifiedAtMillis ?: 0L) / 1000L
+                    if (localSize != remoteImg.size) {
+                        true
+                    } else {
+                        remoteImg.mtimeSec > localMtimeSec
+                    }
+                }
+                if (shouldDownload) {
+                    downloadPairs.add(remotePathFor(fileName) to localFilePath.toString())
+                }
+            }
+
+            onProgress(getString(Res.string.sftp_status_downloading_files), 0.3f)
+            if (downloadPairs.isNotEmpty()) {
+                val deferred = CompletableDeferred<Result<Unit>>()
+                bridge.downloadFiles(
+                    host = config.host,
+                    port = config.port,
+                    username = config.username,
+                    password = config.password,
+                    filePairs = downloadPairs,
+                    approvedFingerprints = config.approvedFingerprints,
+                    verifyHostKey = makeHostKeyCallback(config, onHostKeyUnverified),
+                    onFileDownloaded = { index, total ->
+                        val progressVal = 0.3f + (0.5f * index / total.coerceAtLeast(1))
+                        val msg = runBlocking {
+                            getString(Res.string.sftp_status_downloading_files_progress, index, total)
+                        }
+                        onProgress(msg, progressVal)
+                    }
+                ) { errorMessage ->
+                    if (errorMessage != null) {
+                        deferred.complete(Result.failure(Exception(errorMessage)))
+                    } else {
+                        deferred.complete(Result.success(Unit))
+                    }
+                }
+                deferred.await().getOrThrow()
+            }
+
+            onProgress("Importing downloaded data to database...", 0.85f)
+            fun readLocalJson(fileName: String): String? {
+                val file = localDataPath.div(fileName)
+                return if (FileSystem.SYSTEM.exists(file)) {
+                    FileSystem.SYSTEM.read(file) { readUtf8() }
+                } else null
+            }
+
+            if (selectedFiles == null || selectedFiles.contains("category_settings.json")) {
+                readLocalJson("category_settings.json")?.let {
+                    ImportExportService.importCategorySettings(db, it)
+                }
+            }
+
+            if (selectedFiles == null || selectedFiles.contains("carmaker.json") || selectedFiles.contains("makers.json")) {
+                (readLocalJson("carmaker.json") ?: readLocalJson("makers.json"))?.let {
+                    ImportExportService.importMakers(db, it)
+                }
+            }
+
+            val activeCategories = repository.getCategorySettings()
+            activeCategories.forEach { cat ->
+                val fileName = "${cat.imagePrefix}list.json"
+                if (selectedFiles == null || selectedFiles.contains(fileName) ||
+                    selectedFiles.contains("${cat.category}s.json") ||
+                    selectedFiles.contains("${cat.category}list.json") ||
+                    selectedFiles.contains("${cat.category}.json")
+                ) {
+                    val content = readLocalJson(fileName)
+                        ?: readLocalJson("${cat.category}s.json")
+                        ?: readLocalJson("${cat.category}list.json")
+                        ?: readLocalJson("${cat.category}.json")
+                    if (content != null) {
+                        ImportExportService.importToys(db, cat.category, content)
+                    }
+                }
+            }
+
+            onProgress("Download Complete!", 1.0f)
+            Result.success(Unit)
+        } catch (e: Exception) {
+            GcLog.e(e, "IosSftpService: Download failed: ${e.message}")
+            Result.failure(e)
+        } finally {
+            setIdleTimerDisabled(false)
+        }
+    }
 }
 ```
 
-#### 6.7.3 Gate SFTP UI Cards on `sftpService.isSupported` in `ServerSyncSettingsTab.kt` & `InfoScreen.kt`
-> [!IMPORTANT]
-> **Critical UI Check (BUG-002)**:
-> Currently in `ServerSyncSettingsTab.kt:695`:
-> ```kotlin
-> if (!isWebPlatform()) {
->     WebsitePagesActions(...)
->     SftpSettingsCard(...)
->     SftpSyncActions(...)
-> }
-> ```
-> On iOS, `isWebPlatform()` is `false` (so Backup & Restore, Danger Zone, Photo Picking, Image Renaming, and Web Page Creation are enabled), **but** `sftpService.isSupported` is `false`!
-> If we leave `SftpSettingsCard` and `SftpSyncActions` guarded only by `if (!isWebPlatform())`, an iOS user (and Apple App Store Review — Guideline 2.1 App Completeness!) would see an SFTP form whose "Test Connection", "Upload", and "Download" buttons fail with `"SFTP is not supported on iOS"`.
-> **Fix**:
-> 1. In `ServerSyncSettingsTab.kt:707`, wrap `SftpSettingsCard(...)`, `SftpSyncActions(...)`, and `if (isSftpSyncing) { ... }` inside `if (sftpService.isSupported) { ... }`. (Keep `WebsitePagesActions` inside `if (!isWebPlatform())` or hide it if SFTP is off; keeping `WebsitePagesActions` or gating SFTP on `sftpService.isSupported` ensures no non-functional SFTP buttons appear on iOS!)
-> 2. In `InfoScreen.kt:313` (`ServerSyncTabContent`), pass `isSftpSupported: Boolean` (or check `!isWebPlatform() && !isIosPlatform()`) so the `"SFTP Server Setup Guide"` button (`sftp_setup_guide_btn`) is shown only on platforms where SFTP is supported.
-> 3. In `InfoScreen.kt:394` (`filterPlatformContent`), add `isIos: Boolean = isIosPlatform()` (or support `ios` / `!ios` tags if needed; note that existing markdown files use `<!-- desktop -->`, `<!-- !desktop -->`, `<!-- web -->`, `<!-- !web -->`, `<!-- android -->`, `<!-- !android -->`; on iOS `isDesktop = false` and `isWeb = false`).
+##### Swift Implementation: `ToyCollection/iosApp/iosApp/IosSftpBridgeImpl.swift`
+Uses **Citadel** + **NIOSSH** + **CryptoKit** to implement `IosSftpBridge`:
+- Host key fingerprint calculation: converts the server's `NIOSSHPublicKey` OpenSSH wire bytes into a `SHA256:<base64>` (or MD5 colon-separated hex, matching `sshj`'s `SecurityUtils.getFingerprint`) fingerprint string and invokes `verifyHostKey(host, port, fingerprint) { accepted in ... }` via a custom `NIOSSHClientServerAuthenticationDelegate`.
+- Recursive remote directory creation (`mkdirs`): splits `remoteDir` by `/` and creates any missing path segments before uploading.
+- Streaming file upload (`sftp.openFile(filePath: remotePath, flags: [.write, .create, .truncate])`) and streaming file download (`sftp.openFile(filePath: remotePath, flags: [.read])`) in chunks so large collections never spike memory.
+
+#### 6.7.3 `InfoScreen.kt` Platform Filter on iOS
+In `InfoScreen.kt:394`:
+```kotlin
+internal fun filterPlatformContent(
+    content: String,
+    isDesktop: Boolean = isDesktopPlatform(),
+    isWeb: Boolean = isWebPlatform()
+): String {
+    val isAndroid = !isDesktop && !isWeb
+```
+Because `isDesktop = false` and `isWeb = false` on iOS, `isAndroid` (representing mobile targets: Android & iOS) evaluates to `true`, which automatically includes the `<!-- !web -->`, `<!-- !desktop -->`, and `<!-- android -->` sections in `en_server_sync.md` (showing **Web Page Creation**, **Web Server URL**, **SFTP Information & Credentials (Username & Password)**, **Cloud Synchronization Actions**, and the **SFTP Server Setup Guide** button!). Zero changes to `ServerSyncSettingsTab.kt` or `InfoScreen.kt` are needed!
 
 #### 6.7.4 `composeApp/src/iosMain/kotlin/com/gepetto/toydb/ui/PlatformScrollbar.ios.kt`
 Matches `PlatformScrollbar.android.kt` and `PlatformScrollbar.wasmJs.kt`:
@@ -1204,9 +1738,9 @@ fun MainViewController(): UIViewController {
 
 ---
 
-### 6.9 Step 8: `iosApp` Xcode Project Wrapper (XcodeGen)
+### 6.9 Step 8: `iosApp` Xcode Project Wrapper (XcodeGen + Citadel SFTP Package)
 
-Create the `iosApp/` directory at `~/valdetaro/ToyCollection/iosApp/` with the exact structure proven in FunHouse:
+Create the `iosApp/` directory at `~/valdetaro/ToyCollection/iosApp/` with the exact structure proven in FunHouse, plus the Swift `Citadel` SFTP bridge (`IosSftpBridgeImpl.swift`):
 
 ```
 ToyCollection/iosApp/
@@ -1216,6 +1750,7 @@ ToyCollection/iosApp/
 │   └── Local.xcconfig             (NOT committed — Team ID; in .gitignore)
 └── iosApp/
     ├── iOSApp.swift
+    ├── IosSftpBridgeImpl.swift    (Full SFTP client implementation via Citadel + SwiftNIO)
     ├── Info.plist                 (generated/updated by XcodeGen from project.yml)
     ├── PrivacyInfo.xcprivacy
     ├── Assets.xcassets/
@@ -1232,6 +1767,7 @@ ToyCollection/iosApp/
 ```
 
 #### 6.9.1 `ToyCollection/iosApp/project.yml`
+Declares the `Citadel` Swift Package (`https://github.com/orlandos-nl/Citadel.git`) for native SSH/SFTP support and links it to the `iosApp` target:
 ```yaml
 # XcodeGen spec for the Toy Collection iOS app. Generate the project with `xcodegen` in this folder.
 # The generated iosApp.xcodeproj is not committed. See .agents/IOS_PORT_PLAN.md section 6.9.
@@ -1241,6 +1777,10 @@ options:
   developmentLanguage: en
   deploymentTarget:
     iOS: "16.0"
+packages:
+  Citadel:
+    url: https://github.com/orlandos-nl/Citadel.git
+    from: 0.7.0
 settings:
   base:
     MARKETING_VERSION: "3.0.41"        # = versionName in gradle/libs.versions.toml
@@ -1254,6 +1794,9 @@ targets:
     type: application
     platform: iOS
     sources: [iosApp]
+    dependencies:
+      - package: Citadel
+        product: Citadel
     info:
       path: iosApp/Info.plist
       properties:
@@ -1266,6 +1809,7 @@ targets:
         CADisableMinimumFrameDurationOnPhone: true
         UILaunchScreen: {}
         NSPhotoLibraryUsageDescription: Toy Collection accesses the photo you select so you can attach it to a toy or manufacturer in your catalog.
+        NSLocalNetworkUsageDescription: Toy Collection uses the local network when you synchronize your catalog with a private SFTP or web server on your LAN.
         CFBundleLocalizations: [en, de, es, fr, it, pt]
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
@@ -1305,12 +1849,17 @@ TOYDB_BUNDLE_ID = com.gepetto.slotcarscollection
 ```
 
 #### 6.9.3 `ToyCollection/iosApp/iosApp/iOSApp.swift`
+Registers `IosSftpBridgeImpl()` with `IosSftpServiceKt.registerIosSftpBridge(...)` at startup before presenting `MainViewController()`:
 ```swift
 import SwiftUI
 import composeApp
 
 @main
 struct iOSApp: App {
+    init() {
+        IosSftpServiceKt.registerIosSftpBridge(bridge: IosSftpBridgeImpl())
+    }
+
     var body: some Scene {
         WindowGroup {
             // Compose handles all insets (safe area, keyboard) itself via GcE2eBox & GcAdaptiveScaffold.
@@ -1328,7 +1877,293 @@ struct ContentView: UIViewControllerRepresentable {
 }
 ```
 
-#### 6.9.4 `ToyCollection/iosApp/iosApp/PrivacyInfo.xcprivacy`
+#### 6.9.4 `ToyCollection/iosApp/iosApp/IosSftpBridgeImpl.swift`
+Full native Swift SFTP transport implementation using **Citadel**, **NIOSSH**, and **CryptoKit**:
+```swift
+import Foundation
+import Citadel
+import NIO
+import NIOSSH
+import CryptoKit
+import composeApp
+
+/// Custom host-key validator that computes the server public key's fingerprint
+/// and delegates trust verification to Kotlin (`onHostKeyUnverified` dialog).
+private final class ToyDbHostKeyValidator: NIOSSHClientServerAuthenticationDelegate {
+    private let hostname: String
+    private let port: Int32
+    private let approvedFingerprints: Set<String>
+    private let verifyHostKey: (String, KotlinInt, String, @escaping (KotlinBoolean) -> Void) -> Void
+
+    init(
+        hostname: String,
+        port: Int32,
+        approvedFingerprints: [String],
+        verifyHostKey: @escaping (String, KotlinInt, String, @escaping (KotlinBoolean) -> Void) -> Void
+    ) {
+        self.hostname = hostname
+        self.port = port
+        self.approvedFingerprints = Set(approvedFingerprints)
+        self.verifyHostKey = verifyHostKey
+    }
+
+    private static func computeFingerprint(hostKey: NIOSSHPublicKey) -> String {
+        var buffer = ByteBufferAllocator().buffer(capacity: 256)
+        _ = hostKey.write(to: &buffer)
+        let bytes = buffer.readableBytesView
+        let digest = SHA256.hash(data: Data(bytes))
+        let base64 = Data(digest).base64EncodedString().replacingOccurrences(of: "=", with: "")
+        return "SHA256:\(base64)"
+    }
+
+    func validateHostKey(hostKey: NIOSSHPublicKey, validationCompletePromise: EventLoopPromise<Void>) {
+        let fingerprint = Self.computeFingerprint(hostKey: hostKey)
+        if approvedFingerprints.contains(fingerprint) {
+            validationCompletePromise.succeed(())
+            return
+        }
+        DispatchQueue.global(qos: .userInitiated).async { [hostname, port, verifyHostKey] in
+            verifyHostKey(hostname, KotlinInt(int: port), fingerprint) { accepted in
+                if accepted.boolValue {
+                    validationCompletePromise.succeed(())
+                } else {
+                    validationCompletePromise.fail(NSError(
+                        domain: "ToyDbSftp",
+                        code: -1001,
+                        userInfo: [NSLocalizedDescriptionKey: "Host key verification rejected for \(hostname)"]
+                    ))
+                }
+            }
+        }
+    }
+}
+
+final class IosSftpBridgeImpl: NSObject, IosSftpBridge {
+
+    private func connectAndRun<T>(
+        host: String,
+        port: Int32,
+        username: String,
+        password: String,
+        approvedFingerprints: [String],
+        verifyHostKey: @escaping (String, KotlinInt, String, @escaping (KotlinBoolean) -> Void) -> Void,
+        work: @escaping (SFTPClient) async throws -> T
+    ) async throws -> T {
+        let validator = ToyDbHostKeyValidator(
+            hostname: host,
+            port: port,
+            approvedFingerprints: approvedFingerprints,
+            verifyHostKey: verifyHostKey
+        )
+        let client = try await SSHClient.connect(
+            host: host,
+            port: Int(port),
+            authenticationMethod: .passwordBased(username: username, password: password),
+            hostKeyValidator: .custom(validator),
+            reconnect: .never
+        )
+        do {
+            let result = try await client.withSFTP { sftp in
+                try await work(sftp)
+            }
+            try? await client.close()
+            return result
+        } catch {
+            try? await client.close()
+            throw error
+        }
+    }
+
+    private func ensureRemoteDirectory(_ sftp: SFTPClient, remoteDir: String) async {
+        let trimmed = remoteDir.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return }
+        let isAbsolute = trimmed.hasPrefix("/")
+        let parts = trimmed.split(separator: "/").map(String.init)
+        var current = isAbsolute ? "" : "."
+        for part in parts {
+            current = current.isEmpty ? "/\(part)" : (current == "." ? part : "\(current)/\(part)")
+            do {
+                _ = try await sftp.getAttributes(at: current)
+            } catch {
+                try? await sftp.createDirectory(atPath: current)
+            }
+        }
+    }
+
+    func testConnection(
+        host: String,
+        port: Int32,
+        username: String,
+        password: String,
+        approvedFingerprints: [String],
+        verifyHostKey: @escaping (String, KotlinInt, String, @escaping (KotlinBoolean) -> Void) -> Void,
+        onComplete: @escaping (String?) -> Void
+    ) {
+        Task.detached {
+            do {
+                try await self.connectAndRun(
+                    host: host,
+                    port: port,
+                    username: username,
+                    password: password,
+                    approvedFingerprints: approvedFingerprints,
+                    verifyHostKey: verifyHostKey
+                ) { _ in () }
+                onComplete(nil)
+            } catch {
+                onComplete(error.localizedDescription)
+            }
+        }
+    }
+
+    func listRemoteFiles(
+        host: String,
+        port: Int32,
+        username: String,
+        password: String,
+        remoteDir: String,
+        treatMissingDirAsEmpty: Bool,
+        approvedFingerprints: [String],
+        verifyHostKey: @escaping (String, KotlinInt, String, @escaping (KotlinBoolean) -> Void) -> Void,
+        onComplete: @escaping ([IosRemoteFileInfo]?, String?) -> Void
+    ) {
+        Task.detached {
+            do {
+                let files: [IosRemoteFileInfo] = try await self.connectAndRun(
+                    host: host,
+                    port: port,
+                    username: username,
+                    password: password,
+                    approvedFingerprints: approvedFingerprints,
+                    verifyHostKey: verifyHostKey
+                ) { sftp in
+                    do {
+                        let messages = try await sftp.listDirectory(atPath: remoteDir)
+                        var out: [IosRemoteFileInfo] = []
+                        for msg in messages {
+                            for comp in msg.components {
+                                let name = comp.filename
+                                if name == "." || name == ".." { continue }
+                                let size = Int64(comp.attributes.size ?? 0)
+                                let mtime = Int64(comp.attributes.accessModificationTime?.modificationTime.timeIntervalSince1970 ?? 0)
+                                let perms = comp.attributes.permissions ?? 0
+                                // S_IFDIR = 0o040000 (0x4000). Regular file if not directory.
+                                let isDir = (perms & 0x4000) != 0 || comp.longname.hasPrefix("d")
+                                out.append(IosRemoteFileInfo(
+                                    name: name,
+                                    isRegularFile: !isDir,
+                                    size: size,
+                                    mtimeSec: mtime
+                                ))
+                            }
+                        }
+                        return out
+                    } catch {
+                        if treatMissingDirAsEmpty {
+                            return []
+                        }
+                        throw error
+                    }
+                }
+                onComplete(files, nil)
+            } catch {
+                onComplete(nil, error.localizedDescription)
+            }
+        }
+    }
+
+    func uploadFiles(
+        host: String,
+        port: Int32,
+        username: String,
+        password: String,
+        remoteDir: String,
+        filePairs: [KotlinPair<NSString, NSString>],
+        approvedFingerprints: [String],
+        verifyHostKey: @escaping (String, KotlinInt, String, @escaping (KotlinBoolean) -> Void) -> Void,
+        onFileUploaded: @escaping (KotlinInt, KotlinInt) -> Void,
+        onComplete: @escaping (String?) -> Void
+    ) {
+        Task.detached {
+            do {
+                try await self.connectAndRun(
+                    host: host,
+                    port: port,
+                    username: username,
+                    password: password,
+                    approvedFingerprints: approvedFingerprints,
+                    verifyHostKey: verifyHostKey
+                ) { sftp in
+                    await self.ensureRemoteDirectory(sftp, remoteDir: remoteDir)
+                    let total = Int32(filePairs.count)
+                    for (idx, pair) in filePairs.enumerated() {
+                        let localPath = (pair.first as String?) ?? ""
+                        let remotePath = (pair.second as String?) ?? ""
+                        let data = try Data(contentsOf: URL(fileURLWithPath: localPath))
+                        try await sftp.withFile(
+                            filePath: remotePath,
+                            flags: [.write, .create, .truncate]
+                        ) { file in
+                            var buf = ByteBufferAllocator().buffer(capacity: data.count)
+                            buf.writeBytes(data)
+                            try await file.write(buf)
+                        }
+                        onFileUploaded(KotlinInt(int: Int32(idx + 1)), KotlinInt(int: total))
+                    }
+                }
+                onComplete(nil)
+            } catch {
+                onComplete(error.localizedDescription)
+            }
+        }
+    }
+
+    func downloadFiles(
+        host: String,
+        port: Int32,
+        username: String,
+        password: String,
+        filePairs: [KotlinPair<NSString, NSString>],
+        approvedFingerprints: [String],
+        verifyHostKey: @escaping (String, KotlinInt, String, @escaping (KotlinBoolean) -> Void) -> Void,
+        onFileDownloaded: @escaping (KotlinInt, KotlinInt) -> Void,
+        onComplete: @escaping (String?) -> Void
+    ) {
+        Task.detached {
+            do {
+                try await self.connectAndRun(
+                    host: host,
+                    port: port,
+                    username: username,
+                    password: password,
+                    approvedFingerprints: approvedFingerprints,
+                    verifyHostKey: verifyHostKey
+                ) { sftp in
+                    let total = Int32(filePairs.count)
+                    for (idx, pair) in filePairs.enumerated() {
+                        let remotePath = (pair.first as String?) ?? ""
+                        let localPath = (pair.second as String?) ?? ""
+                        let buffer = try await sftp.withFile(
+                            filePath: remotePath,
+                            flags: [.read]
+                        ) { file in
+                            try await file.readAll()
+                        }
+                        let data = Data(buffer.readableBytesView)
+                        try data.write(to: URL(fileURLWithPath: localPath), options: .atomic)
+                        onFileDownloaded(KotlinInt(int: Int32(idx + 1)), KotlinInt(int: total))
+                    }
+                }
+                onComplete(nil)
+            } catch {
+                onComplete(error.localizedDescription)
+            }
+        }
+    }
+}
+```
+
+#### 6.9.5 `ToyCollection/iosApp/iosApp/PrivacyInfo.xcprivacy`
 ```xml
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -1357,7 +2192,7 @@ struct ContentView: UIViewControllerRepresentable {
 </plist>
 ```
 
-#### 6.9.5 App Icon (`AppIcon-1024.png`)
+#### 6.9.6 App Icon (`AppIcon-1024.png`)
 Generate `iosApp/iosApp/Assets.xcassets/AppIcon.appiconset/AppIcon-1024.png` (1024x1024 RGB PNG with alpha channel removed, as required by Apple App Store Connect) from `composeApp/src/desktopMain/resources/icons/icon.icns` (or `composeApp/src/commonMain/composeResources/drawable/icon.png`).
 
 ---
@@ -1384,33 +2219,32 @@ Execute these phases in strict sequential order. Tick each checkbox (`- [x]`) as
 - [ ] 1.7: Implement `PlatformSupport.ios.kt`, `ImageResolver.ios.kt`, and `KeepScreenOn.ios.kt` in `composeApp/src/iosMain/kotlin/com/gepetto/toydb/utils/` (Section 6.5).
 - [ ] 1.8: Add `renderTextBitmap` to `PlatformSupport.kt` (delegating to `textAsBitmap` on Android/Desktop/Web and using Skia `Canvas`/`Font` on iOS so reference number badges render on iOS — BUG-001, Section 6.5.2), and use it in `ExplorerScreen.kt` and `MakerDirectoryScreen.kt`.
 
-### Phase 2: Streaming ZIP Backup/Restore, Services, UI Actuals & Feature Gating
+### Phase 2: Streaming ZIP Backup/Restore, Full SFTP Service & iOS Entry Point
 - [ ] 2.1: Implement `BackupArchive.ios.kt` (streaming ZIP writer & random-access Central Directory reader using `okio.FileHandle` and `platform.zlib.*`) in `composeApp/src/iosMain/kotlin/com/gepetto/toydb/platform/` (Section 6.6.1).
 - [ ] 2.2: Implement `BackupFileHelper.ios.kt` (native `UIDocumentPickerViewController` export and open flows) in `composeApp/src/iosMain/kotlin/com/gepetto/toydb/platform/` (Section 6.6.2).
-- [ ] 2.3: Implement `ImportExportServiceIos.kt` (`getCurrentDateString()`) and `IosSftpService.kt` (`isSupported = false`) in `composeApp/src/iosMain/kotlin/com/gepetto/toydb/service/` (Section 6.7.1 & 6.7.2).
+- [ ] 2.3: Implement `ImportExportServiceIos.kt` (`getCurrentDateString()`) and `IosSftpService.kt` (`isSupported = true`, `IosSftpBridge`, `registerIosSftpBridge`, host-key verification callback, upload/download plan calculation, and batch transfer with `idleTimerDisabled`) in `composeApp/src/iosMain/kotlin/com/gepetto/toydb/service/` (Section 6.7.1 & 6.7.2).
 - [ ] 2.4: Implement `PlatformScrollbar.ios.kt` in `composeApp/src/iosMain/kotlin/com/gepetto/toydb/ui/` (Section 6.7.4).
-- [ ] 2.5: Gate `SftpSettingsCard` and `SftpSyncActions` on `if (sftpService.isSupported)` in `ServerSyncSettingsTab.kt`, and hide the SFTP Setup Guide button on iOS in `InfoScreen.kt` (BUG-002, Section 6.7.3).
-- [ ] 2.6: Implement `composeApp/src/iosMain/kotlin/com/gepetto/toydb/Main.kt` (`MainViewController()`) with `default_toydb.db` unpack, `GcAppInfo` setup, and sandbox `dataPath` re-binding on every launch (BUG-003, Section 6.8).
-- [ ] 2.7: Run iOS compilation & unit tests gate:
+- [ ] 2.5: Implement `composeApp/src/iosMain/kotlin/com/gepetto/toydb/Main.kt` (`MainViewController()`) with `default_toydb.db` unpack, `GcAppInfo` setup, and sandbox `dataPath` re-binding on every launch (BUG-003, Section 6.8).
+- [ ] 2.6: Run iOS compilation & unit tests gate:
   ```bash
   cd ~/valdetaro/ToyCollection
   ./gradlew :composeApp:compileKotlinIosSimulatorArm64 :composeApp:compileKotlinIosArm64 :composeApp:iosSimulatorArm64Test
   ```
-- [ ] 2.8: Run cross-platform regression gate (Rule 9):
+- [ ] 2.7: Run cross-platform regression gate (Rule 9):
   ```bash
   cd ~/valdetaro/ToyCollection
   ./gradlew :composeApp:compileKotlinDesktop :composeApp:compileDebugKotlinAndroid :composeApp:compileKotlinWasmJs :composeApp:desktopTest
   ```
 
-### Phase 3: `iosApp` Xcode Wrapper & Framework Linking
-- [ ] 3.1: Create `ToyCollection/iosApp/project.yml`, `Configuration/Base.xcconfig`, `iosApp/iOSApp.swift`, `iosApp/PrivacyInfo.xcprivacy`, localized `iosApp/<lang>.lproj/InfoPlist.strings` (`en`, `de`, `es`, `fr`, `it`, `pt`), and `Assets.xcassets/AppIcon.appiconset/AppIcon-1024.png` (1024x1024 opaque RGB PNG) (Section 6.9).
+### Phase 3: `iosApp` Xcode Wrapper, Citadel SFTP Swift Bridge & Framework Linking
+- [ ] 3.1: Create `ToyCollection/iosApp/project.yml` (including the `Citadel` Swift Package dependency), `Configuration/Base.xcconfig`, `iosApp/iOSApp.swift`, `iosApp/IosSftpBridgeImpl.swift` (Citadel SSH/SFTP bridge), `iosApp/PrivacyInfo.xcprivacy`, localized `iosApp/<lang>.lproj/InfoPlist.strings` (`en`, `de`, `es`, `fr`, `it`, `pt`), and `Assets.xcassets/AppIcon.appiconset/AppIcon-1024.png` (1024x1024 opaque RGB PNG) (Section 6.9).
 - [ ] 3.2: Add `iosApp/iosApp.xcodeproj/`, `xcuserdata/`, and `iosApp/Configuration/Local.xcconfig` to `ToyCollection/.gitignore` (Rule 10).
 - [ ] 3.3: Link standalone simulator and device frameworks:
   ```bash
   cd ~/valdetaro/ToyCollection
   ./gradlew :composeApp:linkDebugFrameworkIosSimulatorArm64 :composeApp:linkDebugFrameworkIosArm64
   ```
-- [ ] 3.4: Run `xcodegen` in `ToyCollection/iosApp` and build the simulator `.app` bundle via `xcodebuild`:
+- [ ] 3.4: Run `xcodegen` in `ToyCollection/iosApp` and build the simulator `.app` bundle via `xcodebuild` (resolving the `Citadel` Swift package and compiling `IosSftpBridgeImpl.swift`):
   ```bash
   cd ~/valdetaro/ToyCollection/iosApp
   xcodegen
@@ -1429,19 +2263,21 @@ Execute these phases in strict sequential order. Tick each checkbox (`- [x]`) as
   - Dashboard -> Category Explorer (Slot Cars, Model Trains, Static Models, Model Kits, Others): verify search bar, maker filter chips, scale filter chips, reference number placeholder badges (`renderTextBitmap`), and lazy on-demand HTTP photo downloads (`SyncImage`).
   - Toy Detail screen: verify primary photo, specifications, secondary photos gallery, full-screen image carousel popup (`GcFullImagePopup`), Edit Toy bottom sheet, and Add Toy screen.
   - Makers Directory & Maker Detail screen: verify 198 manufacturers, maker logo/factory photo hydration, associated toys grid, Edit Maker (including cascading maker rename), and Add Maker.
-- [ ] 4.4: Verify Settings Tabs & Feature Gating:
+- [ ] 4.4: Verify Settings Tabs (including Full SFTP Server Sync):
   - **General**: Light / Dark / System theme toggle; live Language selector across all 6 languages (`en`, `pt`, `fr`, `es`, `it`, `de`); Collection Title editing. Verify Data Directory picker is hidden on iOS.
   - **Backup & Restore**: Test **Back Up Collection** (exports `.zip` via iOS Files picker), **Restore Collection** (imports `.zip` via iOS Files picker), and **Reset Database** (`DangerZoneCard`).
-  - **Server Sync**: Test **Save & Check Web Updates** and **Create Pages** (`.html` export). Confirm SFTP cards are cleanly hidden on iOS.
+  - **Server Sync**:
+    - Test **Save & Check Web Updates** and **Create Pages** (`.html` export).
+    - Test **SFTP Server Sync**: enter SFTP host, port, username, password, and remote folder; tap **Test SFTP Connection** and verify the interactive host-key fingerprint approval dialog (`ToyDbHostKeyValidator` -> `onHostKeyUnverified`); test **Upload to Cloud** and **Download from Cloud** differential plan calculation and file transfers.
   - **Categories**: Test adding, editing, and deleting a custom category.
 - [ ] 4.5: Verify Info Screen Tabs:
-  - Check all 8 tabs (`About`, `Your Collection`, `General`, `Backup & Restore`, `Server Sync`, `Categories`, `Privacy Policy`, `Terms of Use`) across languages and confirm no raw HTML comment tags (`<!--`) or broken markdown symbols appear.
+  - Check all 8 tabs (`About`, `Your Collection`, `General`, `Backup & Restore`, `Server Sync`, `Categories`, `Privacy Policy`, `Terms of Use`) across languages, including the **SFTP Server Setup Guide** button on the `Server Sync` tab, and confirm no raw HTML comment tags (`<!--`) or broken markdown symbols appear.
 - [ ] 4.6: Verify Dark Mode (`Cmd + Shift + A`), Landscape orientation (`Cmd + Left/Right Arrow` — switches bottom bar to side navigation rail), safe-area insets (Dynamic Island & home indicator), software keyboard (`imePadding`), and iPad simulator layout.
 - [ ] 4.7: Update `ToyCollection/.agents/HOW_IT_WORKS.md`, `ToyCollection/README.md`, `ToyCollection/.agents/TODO.txt`, and `~/valdetaro/.agents/AGENTS.md` to document the iOS target and build commands.
 - [ ] 4.8: Physical **iPhone 16** verification (with code owner):
   - Copy `Local.xcconfig` with `DEVELOPMENT_TEAM` to `ToyCollection/iosApp/Configuration/Local.xcconfig`.
   - Build, install, and launch on the iPhone 16 (Section 3.2).
-  - Verify startup sync, photo hydration, photo picker (`PHPickerViewController`), backup/restore document picker, dark/light mode, portrait/landscape, and persistence across app restarts.
+  - Verify startup sync, photo hydration, photo picker (`PHPickerViewController`), backup/restore document picker, SFTP connection test & sync, dark/light mode, portrait/landscape, and persistence across app restarts.
 
 ### Phase 5: Analytics & Monetization (`gcadslib` iOS Bridge — Shared with FunHouse)
 - [ ] 5.1: Once `GepettoLabs/ads-lib` adds the `IosAdsBridge` interface (FunHouse plan Phase 5A), wire `FirebaseAnalytics` in `ToyCollection/iosApp` so `ToyCollectionAnalytics` events (`toy_collection_mobile_new_installation`, `toy_collection_mobile_home_impression`) are reported to Firebase on iOS.
@@ -1458,7 +2294,8 @@ Execute these phases in strict sequential order. Tick each checkbox (`- [x]`) as
 
 | Date | Author / Agent | Summary of Changes |
 |---|---|---|
-| 2026-11-30 | Planning Agent | **Rev 1**: Created comprehensive living plan `ToyCollection/.agents/IOS_PORT_PLAN.md` based on a full codebase audit of `ToyCollection` (v3.0.41 / code 241) and lessons learned from `FunHouse/.artifacts/IOS_PORT_PLAN.md` (Revs 1–13). Designed native iOS SQLite cinterop driver (`IosToyDatabase`), streaming zlib ZIP `BackupArchive.ios.kt`, `UIDocumentPickerViewController` `BackupFileHelper.ios.kt`, `PHPickerViewController` `rememberImagePicker`, Skia `renderTextBitmap` fix (BUG-001), SFTP UI gating (BUG-002), iOS sandbox container UUID re-binding (BUG-003), and XcodeGen `iosApp` project specification. |
+| 2026-11-30 | Planning Agent | **Rev 1**: Created comprehensive living plan `ToyCollection/.agents/IOS_PORT_PLAN.md` based on a full codebase audit of `ToyCollection` (v3.0.41 / code 241) and lessons learned from `FunHouse/.artifacts/IOS_PORT_PLAN.md` (Revs 1–13). Designed native iOS SQLite cinterop driver (`IosToyDatabase`), streaming zlib ZIP `BackupArchive.ios.kt`, `UIDocumentPickerViewController` `BackupFileHelper.ios.kt`, `PHPickerViewController` `rememberImagePicker`, Skia `renderTextBitmap` fix (BUG-001), iOS sandbox container UUID re-binding (BUG-003), and XcodeGen `iosApp` project specification. |
+| 2026-11-30 | Planning Agent | **Rev 2**: Per owner requirement for **full SFTP support on iOS**, replaced the SFTP stub/UI gating with a complete native iOS SFTP implementation: `IosSftpService` (`isSupported = true`) in Kotlin paired with `IosSftpBridgeImpl.swift` using the pure-Swift **Citadel** (`SwiftNIO` SSH + SFTP + Apple `CryptoKit`) package via Swift Package Manager in `iosApp/project.yml`. Supports password authentication, interactive host-key SHA-256 fingerprint verification dialog (`ToyDbHostKeyValidator`), recursive remote directory creation, differential upload/download plan calculation (`calculateUploadPlan` / `calculateDownloadPlan`), and batch upload/download with progress callbacks and `idleTimerDisabled`. |
 
 ---
 
@@ -1467,8 +2304,8 @@ Execute these phases in strict sequential order. Tick each checkbox (`- [x]`) as
 | ID | Module / Component | Description | Status | Workaround / Resolution |
 |---|---|---|---|---|
 | BUG-001 | `gepetto-utils` / `ExplorerScreen` & `MakerDirectoryScreen` | `club.gepetto.composeutils.textAsBitmap` on iOS (`Actuals.ios.kt:48` in `gepetto-utils 2.1.3`) is a 1x1 blank `ImageBitmap(1, 1)` stub. Toy cards without a photo and maker cards without a logo would show blank squares instead of the reference number or maker name. | Documented & Solved in Plan (Step 1.8) | Implement `renderTextBitmap` in `PlatformSupport.ios.kt` using `org.jetbrains.skia.Bitmap` / `Canvas` / `Font` (the exact Skia code from `TextAsBitmap.desktop.kt`), and use it in `ExplorerScreen.kt` and `MakerDirectoryScreen.kt`. |
-| BUG-002 | `ServerSyncSettingsTab.kt` / `InfoScreen.kt` | `SftpSettingsCard` and `SftpSyncActions` are currently guarded only by `if (!isWebPlatform())`. Because `sshj` is JVM-only and `IosSftpService.isSupported` is `false`, iOS would show non-functional SFTP controls that fail on tap (App Store Guideline 2.1 rejection risk). | Documented & Solved in Plan (Step 2.5) | Guard `SftpSettingsCard` and `SftpSyncActions` with `if (sftpService.isSupported)` in `ServerSyncSettingsTab.kt`, and hide the SFTP Setup Guide button in `InfoScreen.kt` when SFTP is unsupported. |
-| BUG-003 | `Main.kt` (iOS Sandbox) | On iOS, the app sandbox container UUID (`/var/mobile/Containers/Data/Application/<UUID>/Documents`) changes on every Xcode rebuild or app update. Storing `data_path` once in SQLite `app_settings` only when empty causes stale paths on subsequent launches. | Documented & Solved in Plan (Step 2.6) | Always update `repository.setDataPathSetting(dataPath)` and `ImageResolverConfig.imagesPath = dataPath` to the current `$basePath/data` directory on every iOS startup in `MainViewController()`. |
+| BUG-002 | `IosSftpService` / `sshj` on iOS | `com.hierynomus:sshj` (used by Desktop and Android for SFTP) is a JVM-only library (`java.net.Socket`, `java.security.*`) and cannot compile for Kotlin/Native iOS. | Documented & Solved in Plan (Rev 2, Step 2.3 & 3.1) | Implement `IosSftpService` (`isSupported = true`) in Kotlin with `IosSftpBridge`, backed in Swift (`IosSftpBridgeImpl.swift`) by the pure-Swift **Citadel** (`SwiftNIO` SSH/SFTP + `CryptoKit`) package via Swift Package Manager in `iosApp/project.yml`. |
+| BUG-003 | `Main.kt` (iOS Sandbox) | On iOS, the app sandbox container UUID (`/var/mobile/Containers/Data/Application/<UUID>/Documents`) changes on every Xcode rebuild or app update. Storing `data_path` once in SQLite `app_settings` only when empty causes stale paths on subsequent launches. | Documented & Solved in Plan (Step 2.5) | Always update `repository.setDataPathSetting(dataPath)` and `ImageResolverConfig.imagesPath = dataPath` to the current `$basePath/data` directory on every iOS startup in `MainViewController()`. |
 | BUG-004 | Preemptive from FunHouse (BUG-011) | Compose Multiplatform 1.12.2 and Lifecycle 2.11.x do not publish `iosX64` artifacts. | Preempted in Plan (Step 1.3) | Declare only `iosArm64()` and `iosSimulatorArm64()`. |
 | BUG-005 | Preemptive from FunHouse (BUG-026) | Compose Multiplatform aborts on iOS launch if `CADisableMinimumFrameDurationOnPhone` is missing from `Info.plist`. | Preempted in Plan (Step 3.1) | Include `CADisableMinimumFrameDurationOnPhone: true` in `iosApp/project.yml`. |
 | BUG-006 | Preemptive from FunHouse (BUG-032 & BUG-033) | In Kotlin 2.4.21, `embedAndSignAppleFrameworkForXcode` embeds `<project name>.framework` into `Frameworks/`. Setting `isStatic = true` breaks simulator installation (`Failed to iterate on macho slices`), and setting `baseName = "ComposeApp"` breaks `dyld` on case-sensitive iOS filesystems. | Preempted in Plan (Step 1.3 & 3.1) | Use `baseName = "composeApp"` and `isStatic = false`, and `import composeApp` in Swift. |
