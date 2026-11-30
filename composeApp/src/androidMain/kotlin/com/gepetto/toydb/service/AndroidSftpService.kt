@@ -77,6 +77,7 @@ class AndroidSftpService(private val context: android.content.Context) : SftpSer
     }
 
     private fun safeMkdirs(sftp: SFTPClient, path: String) {
+        if (path.isBlank()) return // Blank Remote Folder = SFTP home folder, which already exists
         try {
             sftp.stat(path)
         } catch (e: Exception) {
@@ -143,7 +144,7 @@ class AndroidSftpService(private val context: android.content.Context) : SftpSer
                     }
 
                     val remoteFiles = try {
-                        sftp.ls(config.remoteDir)
+                        sftp.ls(sftpRemoteListDir(config.remoteDir))
                     } catch (e: Exception) {
                         emptyList()
                     }
@@ -198,7 +199,7 @@ class AndroidSftpService(private val context: android.content.Context) : SftpSer
             try {
                 val sftp = client.newSFTPClient()
                 try {
-                    val remoteFiles = sftp.ls(config.remoteDir)
+                    val remoteFiles = sftp.ls(sftpRemoteListDir(config.remoteDir))
                     val localDataPath = localDataDir.toPath()
                     
                     remoteFiles.forEach { remoteFile ->
@@ -294,7 +295,7 @@ class AndroidSftpService(private val context: android.content.Context) : SftpSer
                     onProgress("Uploading JSON configuration files...", 0.5f)
                     for ((fileName, _) in filesToWrite) {
                         val localFile = localDataPath.div(fileName).toNioPath().toFile()
-                        val remoteFile = if (config.remoteDir.endsWith("/")) "${config.remoteDir}$fileName" else "${config.remoteDir}/$fileName"
+                        val remoteFile = sftpRemotePath(config.remoteDir, fileName)
                         sftp.put(net.schmizz.sshj.xfer.FileSystemFile(localFile), remoteFile)
                     }
 
@@ -311,7 +312,7 @@ class AndroidSftpService(private val context: android.content.Context) : SftpSer
                     }
 
                     val remoteFiles = try {
-                        sftp.ls(config.remoteDir)
+                        sftp.ls(sftpRemoteListDir(config.remoteDir))
                     } catch (e: Exception) {
                         emptyList()
                     }
@@ -331,7 +332,7 @@ class AndroidSftpService(private val context: android.content.Context) : SftpSer
                         val localMtimeSec = (localMeta.lastModifiedAtMillis ?: 0L) / 1000L
 
                         val remoteInfo = remoteFileMap[fileName]
-                        val remoteFile = if (config.remoteDir.endsWith("/")) "${config.remoteDir}$fileName" else "${config.remoteDir}/$fileName"
+                        val remoteFile = sftpRemotePath(config.remoteDir, fileName)
 
                         val shouldUpload = if (remoteInfo == null) {
                             true
@@ -404,7 +405,7 @@ class AndroidSftpService(private val context: android.content.Context) : SftpSer
                 val sftp = client.newSFTPClient()
                 try {
                     onProgress(getString(Res.string.sftp_status_downloading_files), 0.3f)
-                    val remoteFiles = sftp.ls(config.remoteDir)
+                    val remoteFiles = sftp.ls(sftpRemoteListDir(config.remoteDir))
 
                     // 1. Download JSON configurations
                     val jsonFiles = remoteFiles.filter { getFileNameFromPath(it.path).endsWith(".json", ignoreCase = true) }
@@ -412,7 +413,7 @@ class AndroidSftpService(private val context: android.content.Context) : SftpSer
                         val fileName = getFileNameFromPath(rf.path)
                         if (selectedFiles == null || selectedFiles.contains(fileName)) {
                             val localFile = localDataPath.div(fileName).toNioPath().toFile()
-                            val remoteFile = if (config.remoteDir.endsWith("/")) "${config.remoteDir}$fileName" else "${config.remoteDir}/$fileName"
+                            val remoteFile = sftpRemotePath(config.remoteDir, fileName)
                             sftp.get(remoteFile, net.schmizz.sshj.xfer.FileSystemFile(localFile))
                         }
                     }
@@ -430,7 +431,7 @@ class AndroidSftpService(private val context: android.content.Context) : SftpSer
                         val fileName = getFileNameFromPath(remoteImg.path)
                         val remoteSize = remoteImg.attributes.size
                         val remoteMtimeSec = remoteImg.attributes.mtime
-                        val remoteFile = if (config.remoteDir.endsWith("/")) "${config.remoteDir}$fileName" else "${config.remoteDir}/$fileName"
+                        val remoteFile = sftpRemotePath(config.remoteDir, fileName)
                         val localFilePath = localDataPath.div(fileName)
                         val localFile = localFilePath.toNioPath().toFile()
 

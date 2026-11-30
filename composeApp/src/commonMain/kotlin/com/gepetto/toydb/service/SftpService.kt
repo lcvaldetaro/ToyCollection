@@ -14,6 +14,23 @@ data class SftpConfig(
     val approvedFingerprints: List<String>
 )
 
+/**
+ * Remote path of [fileName] inside [remoteDir].
+ * A blank [remoteDir] means the SFTP home folder, so the result is the bare [fileName]
+ * (not "/fileName", which is the root folder of the server).
+ */
+fun sftpRemotePath(remoteDir: String, fileName: String): String {
+    val dir = remoteDir.trim()
+    return when {
+        dir.isEmpty() -> fileName
+        dir.endsWith("/") -> "$dir$fileName"
+        else -> "$dir/$fileName"
+    }
+}
+
+/** Folder to list on the server. A blank [remoteDir] means the SFTP home folder ("."). */
+fun sftpRemoteListDir(remoteDir: String): String = remoteDir.trim().ifEmpty { "." }
+
 data class SyncAction(
     val filename: String,
     val type: String, // "Upload" or "Download"
