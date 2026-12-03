@@ -53,6 +53,7 @@ The application is built using **Compose Multiplatform** and **Kotlin Multiplatf
 - **Desktop (JVM 21)**: macOS (Intel and Apple Silicon DMG) and Windows (MSI).
 - **Android**: Phones and tablets (minSdk 24, compileSdk 37, targetSdk 37).
 - **Web (WasmJs)**: Modern web browsers with WebAssembly GC (Chrome, Edge, Firefox, Safari).
+- **iOS (`iosArm64`, `iosSimulatorArm64`)**: iPhone and iPad, iOS 17.0 or later. The Kotlin code is a dynamic `composeApp` framework; the Xcode app is in `iosApp/` (generated with XcodeGen from `iosApp/project.yml`). See `../.artifacts/IOS_PORT_PLAN.md`.
 
 ### Source Tree Layout
 
@@ -377,6 +378,7 @@ Supports bidirectional synchronization of images, JSON documents, and static HTM
 - **Implementations**:
   - Desktop: `DesktopSftpService` using `net.schmizz.sshj`.
   - Android: `AndroidSftpService` using `net.schmizz.sshj` with BouncyCastle security provider.
+  - iOS: `IosSftpService` (Kotlin) with the Swift `IosSftpBridgeImpl` in `iosApp/`, which uses the Citadel SSH/SFTP package. Password authentication only.
 - **Authentication Modes**:
   - Password authentication.
   - SSH private key authentication (with optional passphrase).
@@ -474,6 +476,8 @@ String resources are fully localized across six languages under `../composeApp/s
 - **Windows**: `%APPDATA%/ToyDatabaseManager/toydb.db`
 - **Linux**: `~/.local/share/ToyDatabaseManager/toydb.db`
 - **Android**: Application internal storage via `context.getDatabasePath("toydb.db")`
+- **iOS**: `<Application Support>/toydb.db` in the app sandbox (included in iCloud device backup). Photos and HTML pages are in `<Application Support>/data/`, which is excluded from iCloud backup. `data_path` is set again on every launch because the sandbox path changes after each app update.
+- **iOS Backup Location**: The iOS Files export sheet (`UIDocumentPickerViewController`): iCloud Drive, On My iPhone, or AirDrop.
 - **Android Backup Location**: Public device Downloads folder (`Downloads/toy_collection_backup.zip`) via Android MediaStore (API 29+) or public external storage (API 24–28)
 
 ### Unified Data Directory (`data_path`)

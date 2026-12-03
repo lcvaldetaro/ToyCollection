@@ -26,7 +26,7 @@
     <string name="cancel">Cancel</string>
     <string name="categories">Categories</string>
     <string name="categories_manager_title">Toy Categories Manager</string>
-    <string name="category_exists">Category ID \'%1$s\' already exists.</string>
+    <string name="category_exists">Category ID ’%1$s’ already exists.</string>
     <string name="category_html_title_info">HTML Title: %1$s</string>
     <string name="category_icon_label">Navigation Icon Name (e.g. car, train, build, category)*</string>
     <string name="category_icon_placeholder">e.g. car</string>
@@ -48,9 +48,9 @@
     <string name="data_dir_title">Data Directory</string>
     <string name="default_directory">Default Directory</string>
     <string name="delete">Delete</string>
-    <string name="delete_category_confirm">Are you sure you want to delete category \'%1$s\'? All toys in this category will be deleted.</string>
+    <string name="delete_category_confirm">Are you sure you want to delete category ’%1$s’? All toys in this category will be deleted.</string>
     <string name="delete_category_title">Delete Category</string>
-    <string name="delete_manufacturer_confirm">Are you sure you want to delete manufacturer \'%1$s\'?</string>
+    <string name="delete_manufacturer_confirm">Are you sure you want to delete manufacturer ’%1$s’?</string>
     <string name="delete_manufacturer_title">Delete Manufacturer</string>
     <string name="delete_toy_confirm">Are you sure you want to delete toy #%1$d?</string>
     <string name="delete_toy_title">Delete Toy</string>
@@ -228,7 +228,7 @@ All rights reserved.</string>
     <string name="sftp_username_placeholder">e.g. gepetto</string>
     <string name="sftp_verify_host_accept">Accept &amp; Save</string>
     <string name="sftp_verify_host_confirm">Are you sure you want to continue connecting?</string>
-    <string name="sftp_verify_host_desc">The authenticity of host \'%1$s:%2$d\' can\'t be established.</string>
+    <string name="sftp_verify_host_desc">The authenticity of host ’%1$s:%2$d’ can’t be established.</string>
     <string name="sftp_verify_host_fingerprint">Fingerprint:</string>
     <string name="sftp_verify_host_title">Verify Remote Host Fingerprint</string>
     <string name="spent_value_label">Spent: $%1$s</string>
@@ -299,9 +299,9 @@ All rights reserved.</string>
     <string name="home_banner_p4">\n\tEnjoy managing your collection!</string>
     <string name="home_banner_show_info">Show Introduction</string>
     <string name="rename_maker_confirm_title">Rename Manufacturer</string>
-    <string name="rename_maker_confirm_message">Renaming \'%1$s\' to \'%2$s\' will also update %3$d associated toy(s). Do you want to proceed?</string>
+    <string name="rename_maker_confirm_message">Renaming ’%1$s’ to ’%2$s’ will also update %3$d associated toy(s). Do you want to proceed?</string>
     <string name="rename_maker_confirm_button">Rename</string>
-    <string name="maker_already_exists">A manufacturer named \'%1$s\' already exists.</string>
+    <string name="maker_already_exists">A manufacturer named ’%1$s’ already exists.</string>
     <string name="web_local_data_notice">Web version: your changes are saved only in this browser. A manual sync replaces your local data when the server has newer data.</string>
 
     <string name="backup_title">Backup &amp; Restore</string>
@@ -323,7 +323,7 @@ All rights reserved.</string>
     <string name="restore_failed">The collection could not be restored: %1$s. Your toys, makers and categories were not changed.</string>
     <string name="restore_invalid_file">This file is not a backup of a toy collection.</string>
     <string name="restore_missing_title">Backup File Not Found</string>
-    <string name="restore_missing_msg">The file \'toy_collection_backup.zip\' is not in the Downloads folder. Put the backup file in Downloads, then try again.</string>
+    <string name="restore_missing_msg">The file ’toy_collection_backup.zip’ is not in the Downloads folder. Put the backup file in Downloads, then try again.</string>
     <string name="backup_no_data_dir">Select a data directory first. Your photos are kept there.</string>
     <string name="restore_no_space">There is not enough free space on this device to restore the backup. Delete some files, then try again.</string>
     <string name="backup_permission_denied">The app needs permission to use the Downloads folder.</string>
@@ -354,7 +354,7 @@ All rights reserved.</string>
     <string name="select_image_dialog_title">Select Image to Upload</string>
     <string name="unknown_error">Unknown error</string>
     <string name="danger_zone_title">Danger Zone</string>
-    <string name="danger_zone_desc">By default, this application displays Gepetto\'s Toy Collection. If you want to maintain your own collection, use this button to reset the database. This action deletes all toys, keeps all manufacturers, removes toy photos from your data directory, and disconnects the web synchronization URL.</string>
+    <string name="danger_zone_desc">By default, this application displays Gepetto’s Toy Collection. If you want to maintain your own collection, use this button to reset the database. This action deletes all toys, keeps all manufacturers, removes toy photos from your data directory, and disconnects the web synchronization URL.</string>
     <string name="danger_zone_reset_btn">Reset Database to Defaults</string>
     <string name="danger_zone_confirm_title">Reset Collection to Defaults?</string>
     <string name="danger_zone_confirm_msg">This action will permanently delete all toys and disconnect the web synchronization URL. All manufacturers and their photos are kept. You cannot undo this action.</string>
@@ -363,7 +363,7 @@ All rights reserved.</string>
     <string name="danger_zone_done">Database reset complete. You can now maintain your own collection.</string>
     <string name="danger_zone_failed">Failed to reset database: %1$s</string>
     <string name="info_tab_your_collection">Your Collection</string>
-    <string name="home_banner_switch_pre">\n\n\tTo switch from Gepetto\'s collection to your own collection, see the </string>
+    <string name="home_banner_switch_pre">\n\n\tTo switch from Gepetto’s collection to your own collection, see the </string>
     <string name="home_banner_link_your_collection">Your Collection Guide</string>
     <string name="home_banner_switch_post">.</string>
     <string name="update_available_title">Update Available</string>

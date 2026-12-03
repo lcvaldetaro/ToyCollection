@@ -8,9 +8,9 @@ This workspace houses a Kotlin Multiplatform (KMP) application developed to mana
 
 ### 1. 🗄 ToyDb (Database Manager / CRUD Editor)
 A database coordinator designed to execute CRUD operations, imports, exports, and integrity validations.
-* **Targets**: Desktop (macOS, Windows), Android, Web.
+* **Targets**: Desktop (macOS, Windows), Android, Web, iOS.
 * **Key Features**:
-  * Interfaces directly with a local SQLite database (`toydb.db`) using JDBC (Desktop), Android SQLite (Android), and sql.js WebAssembly with IndexedDB snapshot persistence (Web).
+  * Interfaces directly with a local SQLite database (`toydb.db`) using JDBC (Desktop), Android SQLite (Android), the system SQLite library through Kotlin/Native cinterop (iOS), and sql.js WebAssembly with IndexedDB snapshot persistence (Web).
   * Full collection Backup & Restore: export and restore a complete collection archive (`.zip`) with database records and photos across devices.
   * Creates website pages and exports collection data to standard JSON files.
   * Auto-updates and manages image files using Okio and Coil.
@@ -18,6 +18,22 @@ A database coordinator designed to execute CRUD operations, imports, exports, an
   * Includes integrity validation scripts (`verify_db.py`, `verify_export.py`) to prevent data degradation.
 
 ---
+
+## 📱 iOS Version
+
+### Build and Run on the iOS Simulator
+```bash
+./gradlew :composeApp:linkDebugFrameworkIosSimulatorArm64
+cd iosApp && xcodegen
+xcodebuild -project iosApp.xcodeproj -scheme iosApp -destination 'platform=iOS Simulator,name=iPhone 17 Pro' -configuration Debug -derivedDataPath build build
+```
+
+### Build and Run on an iPhone
+Put your Apple Team ID in `iosApp/Configuration/Local.xcconfig` (`DEVELOPMENT_TEAM = <Team ID>`; not committed), connect the iPhone, then run:
+```bash
+./run-on-device.sh
+```
+The first iOS build compiles the Kotlin/Native caches and can take 10–20 minutes without output. Do not run Gradle iOS links and `xcodebuild` at the same time.
 
 ## 🌐 Web Version Deployment & Hosting
 

@@ -26,7 +26,7 @@
     <string name="cancel">Cancelar</string>
     <string name="categories">Categorías</string>
     <string name="categories_manager_title">Gestor de Categorías de Juguetes</string>
-    <string name="category_exists">El ID de Categoría \'%1$s\' ya existe.</string>
+    <string name="category_exists">El ID de Categoría ’%1$s’ ya existe.</string>
     <string name="category_html_title_info">Título HTML: %1$s</string>
     <string name="category_icon_label">Nombre de Icono de Navegación (ej. car, train, build, category)*</string>
     <string name="category_icon_placeholder">ej. car</string>
@@ -48,9 +48,9 @@
     <string name="data_dir_title">Directorio de Datos</string>
     <string name="default_directory">Directorio predeterminado</string>
     <string name="delete">Eliminar</string>
-    <string name="delete_category_confirm">¿Está seguro de que desea eliminar la categoría \'%1$s\'? Todos los juguetes de esta categoría serán eliminados.</string>
+    <string name="delete_category_confirm">¿Está seguro de que desea eliminar la categoría ’%1$s’? Todos los juguetes de esta categoría serán eliminados.</string>
     <string name="delete_category_title">Eliminar Categoría</string>
-    <string name="delete_manufacturer_confirm">¿Está seguro de que desea eliminar al fabricante \'%1$s\'?</string>
+    <string name="delete_manufacturer_confirm">¿Está seguro de que desea eliminar al fabricante ’%1$s’?</string>
     <string name="delete_manufacturer_title">Eliminar Fabricante</string>
     <string name="delete_toy_confirm">¿Está seguro de que desea eliminar el juguete #%1$d?</string>
     <string name="delete_toy_title">Eliminar Juguete</string>
@@ -228,7 +228,7 @@ Todos los derechos reservados.</string>
     <string name="sftp_username_placeholder">ej. gepetto</string>
     <string name="sftp_verify_host_accept">Aceptar y Guardar</string>
     <string name="sftp_verify_host_confirm">¿Está seguro de que desea continuar conectando?</string>
-    <string name="sftp_verify_host_desc">No se puede establecer la autenticidad del host \'%1$s:%2$d\'.</string>
+    <string name="sftp_verify_host_desc">No se puede establecer la autenticidad del host ’%1$s:%2$d’.</string>
     <string name="sftp_verify_host_fingerprint">Huella digital:</string>
     <string name="sftp_verify_host_title">Verificar Huella Digital del Host Remoto</string>
     <string name="spent_value_label">Gastado: $%1$s</string>
@@ -299,9 +299,9 @@ Todos los derechos reservados.</string>
     <string name="home_banner_p4">\n\t¡Disfruta gestionando tu colección!</string>
     <string name="home_banner_show_info">Mostrar Introducción</string>
     <string name="rename_maker_confirm_title">Renombrar Fabricante</string>
-    <string name="rename_maker_confirm_message">Renombrar \'%1$s\' a \'%2$s\' también actualizará %3$d juguete(s) asociado(s). ¿Desea continuar?</string>
+    <string name="rename_maker_confirm_message">Renombrar ’%1$s’ a ’%2$s’ también actualizará %3$d juguete(s) asociado(s). ¿Desea continuar?</string>
     <string name="rename_maker_confirm_button">Renombrar</string>
-    <string name="maker_already_exists">Ya existe un fabricante llamado \'%1$s\'.</string>
+    <string name="maker_already_exists">Ya existe un fabricante llamado ’%1$s’.</string>
     <string name="web_local_data_notice">Versión web: sus cambios se guardan solo en este navegador. Una sincronización manual reemplaza sus datos locales cuando el servidor tiene datos más recientes.</string>
 
     <string name="backup_title">Copia de seguridad y restauración</string>
@@ -323,7 +323,7 @@ Todos los derechos reservados.</string>
     <string name="restore_failed">No se pudo restaurar la colección: %1$s. Sus juguetes, fabricantes y categorías no se modificaron.</string>
     <string name="restore_invalid_file">Este archivo no es una copia de seguridad de una colección de juguetes.</string>
     <string name="restore_missing_title">Archivo de copia no encontrado</string>
-    <string name="restore_missing_msg">El archivo \'toy_collection_backup.zip\' no está en la carpeta Descargas. Coloque el archivo de copia en Descargas e inténtelo de nuevo.</string>
+    <string name="restore_missing_msg">El archivo ’toy_collection_backup.zip’ no está en la carpeta Descargas. Coloque el archivo de copia en Descargas e inténtelo de nuevo.</string>
     <string name="backup_no_data_dir">Seleccione primero un directorio de datos. Allí se guardan sus fotos.</string>
     <string name="restore_no_space">No hay suficiente espacio libre en este dispositivo para restaurar la copia de seguridad. Elimine algunos archivos e inténtelo de nuevo.</string>
     <string name="backup_permission_denied">La aplicación necesita permiso para usar la carpeta Descargas.</string>

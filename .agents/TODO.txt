@@ -1,5 +1,4 @@
 HARD:
-[ ]-ios conversion (see .agents/IOS_PORT_PLAN.md)
 [ ]-have a "file manager to manipulate a toy's image files"
 [ ]-ability to sync with dropbox (see .agents/DROPBOX_SYNC_PLAN.md)
 [ ]-ability to sync with google drive (see .agents/GOOGLE_DRIVE_SYNC_PLAN.md)
@@ -32,3 +31,4 @@ DONE:
 [x]-Analytics: First Install
 [x]-when starting download or an upload on the server sync, there no visual indicator that something has started
 [x]-when we add a main picture via Android (did not test via Desktop) to a toy, the picture does not appear as I navigate thru the app. As if it is not on the "cache"
+[x]-ios conversion (see .agents/IOS_PORT_PLAN.md)

@@ -272,6 +272,53 @@ final class IosSftpBridgeImpl: NSObject, IosSftpBridge {
         }
     }
 
+    /// Writes [data] to [path], replacing an existing file (BUG-035).
+    /// `Data.write(options: .atomic)` can fail with "an item with the same name already exists" (Cocoa 516)
+    /// when the file exists or is created during the write (for example by the HTTP photo download in SyncImage,
+    /// or a name that differs only in case on the Simulator's case-insensitive Mac disk).
+    static func writeReplacing(_ data: Data, to path: String) throws {
+        let fm = FileManager.default
+        let target = URL(fileURLWithPath: path)
+        let temp = target.deletingLastPathComponent()
+            .appendingPathComponent(".\(target.lastPathComponent).\(UUID().uuidString).partial")
+        try data.write(to: temp)
+        do {
+            // POSIX rename(2) replaces an existing target in one atomic step. FileManager.moveItem refuses an
+            // existing target, and a delete-then-move leaves a gap in which the HTTP photo download (SyncImage)
+            // can create the file again. rename(2) also works when the existing name differs only in case
+            // (server has "car1433t0.jpg" and "car1433T0.jpg"; the Simulator's Mac disk is case-insensitive,
+            // so both are one local file there and the last file downloaded wins).
+            if rename(temp.path, path) != 0 {
+                let code = errno
+                if code == EEXIST {
+                    // Seen only in the Simulator: it refuses to create a name that differs only in case from an
+                    // existing file (rename, atomic and plain writes all fail with EEXIST / Cocoa 516), although
+                    // the Mac disk itself allows it. Delete the other-case file(s) by their exact names, then rename.
+                    // Retry a few times because the HTTP photo download (SyncImage) can create the file again.
+                    let folder = target.deletingLastPathComponent()
+                    let wanted = target.lastPathComponent
+                    for _ in 0..<5 {
+                        let clashes = ((try? fm.contentsOfDirectory(atPath: folder.path)) ?? [])
+                            .filter { $0 != wanted && $0.caseInsensitiveCompare(wanted) == .orderedSame }
+                        for name in clashes {
+                            try? fm.removeItem(at: folder.appendingPathComponent(name))
+                        }
+                        if rename(temp.path, path) == 0 { return }
+                    }
+                }
+                throw NSError(
+                    domain: NSPOSIXErrorDomain,
+                    code: Int(code),
+                    userInfo: [NSLocalizedDescriptionKey:
+                        "Cannot save \(target.lastPathComponent): \(String(cString: strerror(code)))"]
+                )
+            }
+        } catch {
+            try? fm.removeItem(at: temp)
+            throw error
+        }
+    }
+
     func downloadFiles(
         host: String,
         port: Int32,
@@ -304,7 +351,7 @@ final class IosSftpBridgeImpl: NSObject, IosSftpBridge {
                             try await file.readAll()
                         }
                         let data = Data(buffer.readableBytesView)
-                        try data.write(to: URL(fileURLWithPath: localPath), options: .atomic)
+                        try IosSftpBridgeImpl.writeReplacing(data, to: localPath)
                         // Set local modification time directly from item.mtimeSec (already listed via listRemoteFiles)
                         // without ~1,500 redundant sftp.getAttributes(at:) round-trips (BUG-010 & BUG-031).
                         if item.mtimeSec > 0 {
