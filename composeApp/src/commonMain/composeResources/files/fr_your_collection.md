@@ -22,7 +22,7 @@ Suivez ces étapes pour vous déconnecter de la collection de Gepetto et gérer 
 
 ### Étape 2 : Configurer Votre Dossier de Données (Desktop uniquement)
 - **Desktop** : Dans les **Paramètres**, ouvrez l'onglet **Général** et sélectionnez votre **Dossier de Données** local. Vos photos de jouets et fichiers de sauvegarde sont enregistrés dans ce dossier.
-- **Android** : L'application gère le stockage des données automatiquement. Vous n'avez pas besoin de configurer de dossier.
+- **Android et iOS** : L'application gère le stockage des données automatiquement. Vous n'avez pas besoin de configurer de dossier.
 
 ---
 

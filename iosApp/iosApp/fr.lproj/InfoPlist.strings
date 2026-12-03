@@ -1,0 +1,2 @@
+"NSPhotoLibraryUsageDescription" = "Toy Collection utilise la photo que vous sélectionnez pour l'afficher avec un jouet ou un fabricant de votre catalogue.";
+"NSLocalNetworkUsageDescription" = "Toy Collection utilise le réseau local pour synchroniser votre catalogue avec votre serveur SFTP ou votre serveur web.";

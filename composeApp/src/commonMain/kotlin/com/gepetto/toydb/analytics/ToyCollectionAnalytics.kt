@@ -20,7 +20,7 @@ object ToyCollectionAnalytics {
             "MAC" -> "toy_collection_desktop_new_installation_MAC"
             "WINDOWS" -> "toy_collection_desktop_new_installation_WINDOWS"
             "LINUX" -> "toy_collection_desktop_new_installation_LINUX"
-            "Android" -> "toy_collection_mobile_new_installation"
+            "Android", "iOS" -> "toy_collection_mobile_new_installation"
             "Web" -> "toy_collection_web_new_installation"
             else -> "toy_collection_new_installation"
         }
@@ -34,7 +34,7 @@ object ToyCollectionAnalytics {
             "MAC" -> "toy_collection_desktop_home_impression_MAC"
             "WINDOWS" -> "toy_collection_desktop_home_impression_WINDOWS"
             "LINUX" -> "toy_collection_desktop_home_impression_LINUX"
-            "Android" -> "toy_collection_mobile_home_impression"
+            "Android", "iOS" -> "toy_collection_mobile_home_impression"
             "Web" -> "toy_collection_web_home_impression"
             else -> "toy_collection_desktop_home_impression_MAC"
         }

@@ -361,7 +361,7 @@ Alle Rechte vorbehalten.</string>
     <string name="danger_zone_confirm_btn">Datenbank zurücksetzen</string>
     <string name="danger_zone_resetting">Datenbank wird zurückgesetzt...</string>
     <string name="danger_zone_done">Zurücksetzen abgeschlossen. Sie können nun Ihre eigene Sammlung verwalten.</string>
-    <string name="danger_zone_failed">Fehler beim Zurücksetzen der Datenbank: %1</string>
+    <string name="danger_zone_failed">Fehler beim Zurücksetzen der Datenbank: %1$s</string>
     <string name="info_tab_your_collection">Ihre Sammlung</string>
     <string name="home_banner_switch_pre">\n\n\tUm von Gepettos Sammlung zu Ihrer eigenen Sammlung zu wechseln, lesen Sie den </string>
     <string name="home_banner_link_your_collection">Leitfaden für Ihre Sammlung</string>

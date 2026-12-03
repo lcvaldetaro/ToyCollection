@@ -361,7 +361,7 @@ Todos los derechos reservados.</string>
     <string name="danger_zone_confirm_btn">Restablecer Base de Datos</string>
     <string name="danger_zone_resetting">Restableciendo base de datos...</string>
     <string name="danger_zone_done">Restablecimiento completado. Ahora puede administrar su propia colección.</string>
-    <string name="danger_zone_failed">Error al restablecer la base de datos: %1</string>
+    <string name="danger_zone_failed">Error al restablecer la base de datos: %1$s</string>
     <string name="info_tab_your_collection">Su Colección</string>
     <string name="home_banner_switch_pre">\n\n\tPara cambiar de la colección de Gepetto a su propia colección, consulte la </string>
     <string name="home_banner_link_your_collection">Guía de Su Colección</string>

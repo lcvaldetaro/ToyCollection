@@ -1,0 +1,4 @@
+/* Shown by iOS the first time the user adds a photo from the photo library. */
+"NSPhotoLibraryUsageDescription" = "Toy Collection uses the photo that you select to show it with a toy or a manufacturer in your catalog.";
+/* Shown by iOS the first time the app connects to a server on the local network. */
+"NSLocalNetworkUsageDescription" = "Toy Collection uses the local network to synchronize your catalog with your SFTP server or web server.";

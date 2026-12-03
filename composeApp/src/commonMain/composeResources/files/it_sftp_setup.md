@@ -19,7 +19,7 @@ Per connettere l'app al tuo server, dovrai inserire queste **5 informazioni chia
 * **Host SFTP**: L'indirizzo Internet del server (es. `sftp.miacollezione.com` o `192.168.1.50`).
 * **Porta**: Il canale di comunicazione per i trasferimenti sicuri (generalmente `22`).
 * **Nome Utente**: L'account creato sul server per accedere ai file.
-* **Password** (o Chiave SSH): La credenziale segreta per autenticarsi in modo sicuro.
+* **Password** (o Chiave SSH sul desktop): La credenziale segreta per autenticarsi in modo sicuro.
 * **Percorso Remoto SFTP**: La cartella specifica sul server in cui archiviare il database e le foto (es. `/home/utente/toydb/` o `./toydb/`). Se vuoto, usa la directory predefinita.
 
 ---

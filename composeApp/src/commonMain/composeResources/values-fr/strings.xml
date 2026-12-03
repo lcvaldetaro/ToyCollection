@@ -361,7 +361,7 @@ Tous droits réservés.</string>
     <string name="danger_zone_confirm_btn">Réinitialiser</string>
     <string name="danger_zone_resetting">Réinitialisation de la base de données...</string>
     <string name="danger_zone_done">Réinitialisation terminée. Vous pouvez maintenant gérer votre propre collection.</string>
-    <string name="danger_zone_failed">Échec de la réinitialisation de la base de données: %1</string>
+    <string name="danger_zone_failed">Échec de la réinitialisation de la base de données: %1$s</string>
     <string name="info_tab_your_collection">Votre Collection</string>
     <string name="home_banner_switch_pre">\n\n\tPour passer de la collection de Gepetto à votre propre collection, consultez le </string>
     <string name="home_banner_link_your_collection">Guide de Votre Collection</string>

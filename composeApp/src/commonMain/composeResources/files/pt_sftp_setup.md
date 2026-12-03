@@ -19,7 +19,7 @@ Para conectar o aplicativo ao seu servidor, você precisará informar estes **5 
 * **Host SFTP**: O endereço de internet do seu servidor (por exemplo, `sftp.minhacolecao.com` ou `192.168.1.50`).
 * **Porta**: O canal de comunicação utilizado para transferências seguras (geralmente `22`).
 * **Nome de Usuário**: O nome da conta criada no servidor para acessar seus arquivos.
-* **Senha** (ou Chave SSH): A credencial secreta para autenticar sua identidade com segurança.
+* **Senha** (ou Chave SSH no desktop): A credencial secreta para autenticar sua identidade com segurança.
 * **Diretório SFTP (Caminho Remoto)**: A pasta específica no servidor onde o arquivo de banco de dados e as fotos dos brinquedos serão armazenados (por exemplo, `/home/usuario/toydb/` ou `./toydb/`). Essa pasta é utilizada para manter os arquivos da sua coleção separados dos demais arquivos no servidor. Se deixada em branco, utiliza o diretório inicial padrão do servidor.
 
 ---

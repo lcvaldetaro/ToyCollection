@@ -361,7 +361,7 @@ Todos os direitos reservados.</string>
     <string name="danger_zone_confirm_btn">Redefinir Banco de Dados</string>
     <string name="danger_zone_resetting">Redefinindo banco de dados...</string>
     <string name="danger_zone_done">Redefinição concluída. Agora você pode gerenciar sua própria coleção.</string>
-    <string name="danger_zone_failed">Falha ao redefinir banco de dados: %1</string>
+    <string name="danger_zone_failed">Falha ao redefinir banco de dados: %1$s</string>
     <string name="info_tab_your_collection">Sua Coleção</string>
     <string name="home_banner_switch_pre">\n\n\tPara mudar da coleção do Gepetto para a sua própria coleção, consulte o </string>
     <string name="home_banner_link_your_collection">Guia da Sua Coleção</string>

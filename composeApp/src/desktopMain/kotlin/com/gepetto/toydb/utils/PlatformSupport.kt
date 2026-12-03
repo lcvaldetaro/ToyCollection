@@ -33,3 +33,6 @@ actual fun createToyHttpClient(block: HttpClientConfig<*>.() -> Unit): HttpClien
     enableTlsRsaSuitesIfNeeded()
     return createPlatformHttpClient(block)
 }
+
+actual fun renderTextBitmap(text: String, textSize: Float, textColor: Int): club.gepetto.composeutils.PlatformBitmap =
+    club.gepetto.composeutils.textAsBitmap(text, textSize, textColor)

@@ -29,7 +29,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import club.gepetto.composeutils.GcFilterButton
-import club.gepetto.composeutils.textAsBitmap
+import com.gepetto.toydb.utils.renderTextBitmap
 import androidx.compose.ui.graphics.toArgb
 import club.gepetto.composeutils.GcSpacing
 import club.gepetto.composeutils.sysBackgroundColor
@@ -284,7 +284,7 @@ fun ToyItemCard(
 ) {
     val textColor = sysTextColor()
     val textBitmap = remember(toy.refNum, textColor) {
-        textAsBitmap(text = toy.refNum.toString(), textColor = textColor.toArgb())
+        renderTextBitmap(text = toy.refNum.toString(), textColor = textColor.toArgb())
     }
 
     Card(

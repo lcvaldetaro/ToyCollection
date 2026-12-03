@@ -63,6 +63,7 @@ val generateCommonConfig = tasks.register("generateCommonConfig") {
                 const val desktopVersionCodeWindows = ${vCode * 10 + 5}L
                 const val desktopVersionCode = ${desktopCode}L
                 const val webVersionCode = ${vCode * 10 + 6}L
+                const val iosVersionCode = ${vCode * 10 + 7}L
                 const val versionCodeString = "$vCode"
             }
         """.trimIndent())
@@ -107,6 +108,33 @@ kotlin {
             }
         }
         binaries.executable()
+    }
+
+    // iosX64 is not supported by Compose 1.12.x / Lifecycle 2.11.x (FunHouse BUG-011).
+    listOf(
+        iosArm64(),
+        iosSimulatorArm64()
+    ).forEach { iosTarget ->
+        // System SQLite bindings (iOS plan Section 6.3.1). The .def file's linkerOpts (-lsqlite3) apply to every
+        // binary that uses the cinterop, including the iosSimulatorArm64Test executable.
+        iosTarget.compilations.getByName("main") {
+            cinterops {
+                val sqlite3 by creating {
+                    defFile(project.file("src/nativeInterop/cinterop/sqlite3.def"))
+                }
+            }
+        }
+        iosTarget.binaries.framework {
+            // Must equal the Gradle project name ("composeApp"): Kotlin 2.4 embedAndSignAppleFrameworkForXcode
+            // copies the framework into the app as "<project name>.framework", and iOS is case-sensitive (FunHouse BUG-033).
+            baseName = "composeApp"
+            // Must be dynamic (false): a static framework in Frameworks/ fails simulator install (FunHouse BUG-032).
+            isStatic = false
+            // Unresolved cross-klib calls fail the link instead of crashing at runtime (iOS plan BUG-028).
+            freeCompilerArgs += "-Xpartial-linkage-loglevel=ERROR"
+            // No export(...): Swift only uses MainViewController(), registerIosSftpBridge() and IosSftpBridge,
+            // which are declared in this module (FunHouse BUG-015; never export libs.gepetto.adslib!).
+        }
     }
 
     sourceSets {
@@ -191,6 +219,11 @@ kotlin {
             implementation(libs.ktor.client.js)
             implementation(npm("sql.js", libs.versions.sqlJs.get()))
             implementation(devNpm("copy-webpack-plugin", libs.versions.copyWebpackPlugin.get()))
+        }
+
+        // Accessor, not getByName: the default hierarchy template creates iosMain lazily (iOS plan BUG-033).
+        iosMain.dependencies {
+            implementation(libs.ktor.client.darwin)
         }
     }
 }

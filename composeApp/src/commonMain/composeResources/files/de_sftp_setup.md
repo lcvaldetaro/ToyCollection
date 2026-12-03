@@ -19,7 +19,7 @@ Um die Verbindung herzustellen, geben Sie diese **5 Angaben** auf der Registerka
 * **SFTP-Host**: Die Internetadresse Ihres Servers (z. B. `sftp.meinesammlung.de` oder `192.168.1.50`).
 * **Port**: Der Kommunikationskanal für sichere Übertragungen (üblicherweise `22`).
 * **Benutzername**: Das Konto auf dem Server für den Dateizugriff.
-* **Passwort** (oder SSH-Schlüssel): Das sichere Authentifizierungsmerkmal.
+* **Passwort** (oder SSH-Schlüssel auf dem Desktop): Das sichere Authentifizierungsmerkmal.
 * **SFTP-Verzeichnis (Entfernter Pfad)**: Der Zielordner auf dem Server für Datenbank und Fotos (z. B. `/home/benutzer/toydb/` oder `./toydb/`). Bleibt dieses Feld leer, wird das Standard-Heimatverzeichnis genutzt.
 
 ---

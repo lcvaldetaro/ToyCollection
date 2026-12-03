@@ -22,7 +22,7 @@ Siga estos pasos para desconectarse de la colección de Gepetto y administrar su
 
 ### Paso 2: Configurar Su Carpeta de Datos (Solo Desktop)
 - **Desktop**: En **Configuración**, abra la pestaña **General** y seleccione su **Carpeta de Datos** local. Sus fotos de juguetes y archivos de copia de seguridad se guardarán en esta carpeta.
-- **Android**: La aplicación administra el almacenamiento de datos automáticamente. No es necesario configurar una carpeta.
+- **Android e iOS**: La aplicación administra el almacenamiento de datos automáticamente. No es necesario configurar una carpeta.
 
 ---
 

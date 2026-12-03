@@ -22,7 +22,7 @@ Follow these steps to disconnect from Gepetto's collection and manage your own p
 
 ### Step 2: Configure Your Data Folder (Desktop Only)
 - **Desktop**: In **Settings**, open the **General** tab and select your local **Data Folder**. Your toy photos and backup files are saved in this folder.
-- **Android**: The application manages data storage automatically. You do not need to configure a folder.
+- **Android and iOS**: The application manages data storage automatically. You do not need to configure a folder.
 
 ---
 

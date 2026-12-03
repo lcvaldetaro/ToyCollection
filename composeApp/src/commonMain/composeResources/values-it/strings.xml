@@ -361,7 +361,7 @@ Tutti i diritti riservati.</string>
     <string name="danger_zone_confirm_btn">Reimposta Database</string>
     <string name="danger_zone_resetting">Reimpostazione del database in corso...</string>
     <string name="danger_zone_done">Reimpostazione completata. Ora puoi gestire la tua collezione.</string>
-    <string name="danger_zone_failed">Impossibile reimpostare il database: %1</string>
+    <string name="danger_zone_failed">Impossibile reimpostare il database: %1$s</string>
     <string name="info_tab_your_collection">La Tua Collezione</string>
     <string name="home_banner_switch_pre">\n\n\tPer passare dalla collezione di Gepetto alla tua collezione personale, consulta la </string>
     <string name="home_banner_link_your_collection">Guida per la Tua Collezione</string>

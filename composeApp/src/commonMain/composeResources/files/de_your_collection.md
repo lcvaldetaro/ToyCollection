@@ -22,7 +22,7 @@ Befolgen Sie diese Schritte, um die Verbindung zu Gepettos Sammlung zu trennen u
 
 ### Schritt 2: Datenordner konfigurieren (Nur Desktop)
 - **Desktop**: Öffnen Sie in den **Einstellungen** die Registerkarte **Allgemein** und wählen Sie Ihren lokalen **Datenordner**. Ihre Spielzeugfotos und Sicherungsdateien werden in diesem Ordner gespeichert.
-- **Android**: Die Anwendung verwaltet den Datenspeicher automatisch. Sie müssen keinen Ordner konfigurieren.
+- **Android und iOS**: Die Anwendung verwaltet den Datenspeicher automatisch. Sie müssen keinen Ordner konfigurieren.
 
 ---
 

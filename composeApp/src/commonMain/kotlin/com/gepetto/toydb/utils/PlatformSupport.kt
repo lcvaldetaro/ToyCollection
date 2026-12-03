@@ -16,3 +16,14 @@ expect fun getDefaultBaseUrl(): String
 
 /** Platform HTTP client configured to support server cipher suites on desktop, android, and web. */
 expect fun createToyHttpClient(block: io.ktor.client.HttpClientConfig<*>.() -> Unit = {}): io.ktor.client.HttpClient
+
+/**
+ * Fallback badge image with [text] (toy reference number or maker name) for toys and makers without a photo.
+ * Defaults are the same as club.gepetto.composeutils.textAsBitmap. On iOS gepetto-utils returns a 1x1 image,
+ * so iOS draws the text with Skia itself (iOS plan BUG-001).
+ */
+expect fun renderTextBitmap(
+    text: String,
+    textSize: Float = 120f,
+    textColor: Int = 0xFF000000.toInt()
+): club.gepetto.composeutils.PlatformBitmap

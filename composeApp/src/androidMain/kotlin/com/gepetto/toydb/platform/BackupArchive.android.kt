@@ -12,16 +12,6 @@ import okio.Path
 import okio.Sink
 import okio.buffer
 
-internal fun isValidPhotoName(name: String): Boolean {
-    if (name.isEmpty() || name == "." || name == "..") return false
-    if (name.contains('/') || name.contains('\\') || name.contains(':') || name.contains("..")) return false
-    for (ch in name) {
-        val code = ch.code
-        if (code < 32 || code == 127) return false
-    }
-    return true
-}
-
 actual object BackupArchive {
     actual fun write(
         sink: Sink,

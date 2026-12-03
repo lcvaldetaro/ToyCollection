@@ -22,7 +22,7 @@ Siga estes passos para se desconectar da coleção do Gepetto e gerenciar sua pr
 
 ### Passo 2: Configurar Sua Pasta de Dados (Apenas Desktop)
 - **Desktop**: Em **Configurações**, abra a aba **Geral** e selecione sua **Pasta de Dados** local. Todas as fotos de brinquedos e arquivos de backup serão salvos nesta pasta.
-- **Android**: O aplicativo gerencia o armazenamento de dados automaticamente. Você não precisa configurar uma pasta.
+- **Android e iOS**: O aplicativo gerencia o armazenamento de dados automaticamente. Você não precisa configurar uma pasta.
 
 ---
 

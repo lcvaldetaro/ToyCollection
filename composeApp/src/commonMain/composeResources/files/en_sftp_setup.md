@@ -19,7 +19,7 @@ To connect the Toy Database app to your server, you will need to input these **5
 * **SFTP Host**: The internet address of your server (e.g., `sftp.mycollection.com` or `192.168.1.50`).
 * **Port**: The communication channel used for secure transfers (usually `22`).
 * **Username**: The account name created on the server to access your files.
-* **Password** (or SSH Key): The secret key to securely authenticate your identity.
+* **Password** (or SSH Key on Desktop): The secret key to securely authenticate your identity.
 * **SFTP Directory (Remote Path)**: The specific folder on the server where the database file and toy images will be stored (e.g., `/home/username/toydb/` or `./toydb/`). This folder is created or used to keep your collection files separate from other files on the server. If left empty, it uses the server's default home directory.
 
 ---

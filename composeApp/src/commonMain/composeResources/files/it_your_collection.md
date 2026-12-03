@@ -22,7 +22,7 @@ Segui questi passaggi per disconnetterti dalla collezione di Gepetto e gestire l
 
 ### Passaggio 2: Configura la Tua Cartella Dati (Solo Desktop)
 - **Desktop**: Nelle **Impostazioni**, apri la scheda **Generale** e seleziona la tua **Cartella Dati** locale. Tutte le tue foto e i file di backup verranno salvati in questa cartella.
-- **Android**: L'applicazione gestisce l'archiviazione dei dati automaticamente. Non è necessario configurare una cartella.
+- **Android e iOS**: L'applicazione gestisce l'archiviazione dei dati automaticamente. Non è necessario configurare una cartella.
 
 ---
 

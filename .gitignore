@@ -28,3 +28,8 @@ Thumbs.db
 toydb_temp.db
 toy_db_temp.db
 
+
+# iOS (XcodeGen generates the project; Local.xcconfig holds the signing Team ID)
+iosApp/iosApp.xcodeproj/
+xcuserdata/
+iosApp/Configuration/Local.xcconfig

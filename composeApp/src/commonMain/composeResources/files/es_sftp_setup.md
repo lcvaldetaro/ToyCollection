@@ -19,7 +19,7 @@ Para conectar la aplicación a su servidor, necesitará ingresar estos **5 datos
 * **Host SFTP**: La dirección de internet de su servidor (por ejemplo, `sftp.micoleccion.com` o `192.168.1.50`).
 * **Puerto**: El canal de comunicación utilizado para transferencias seguras (generalmente `22`).
 * **Nombre de Usuario**: El nombre de la cuenta creada en el servidor para acceder a sus archivos.
-* **Contraseña** (o Clave SSH): La credencial secreta para autenticar su identidad de forma segura.
+* **Contraseña** (o Clave SSH en el escritorio): La credencial secreta para autenticar su identidad de forma segura.
 * **Directorio SFTP (Ruta Remota)**: La carpeta específica en el servidor donde se almacenarán la base de datos y las fotos (por ejemplo, `/home/usuario/toydb/` o `./toydb/`). Si se deja vacío, utilizará el directorio principal predeterminado del servidor.
 
 ---

@@ -1,0 +1,107 @@
+# XcodeGen spec for the Toy Collection iOS app. Generate the project with `xcodegen` in this folder.
+# The generated iosApp.xcodeproj is not committed. See .agents/IOS_PORT_PLAN.md section 6.9.
+name: iosApp
+options:
+  bundleIdPrefix: com.gepetto
+  developmentLanguage: en
+  deploymentTarget:
+    iOS: "17.0"                        # Citadel 0.12.1 requires iOS 17
+packages:
+  Citadel:
+    url: https://github.com/orlandos-nl/Citadel.git
+    exactVersion: 0.12.1               # pinned: Package.resolved is not committed
+settings:
+  base:
+    MARKETING_VERSION: "3.0.41"        # = versionName in gradle/libs.versions.toml (update on every version bump)
+    CURRENT_PROJECT_VERSION: "2417"    # = CommonConfig.iosVersionCode (versionCode * 10 + 7) (update on every version bump)
+    CODE_SIGN_STYLE: Automatic
+    SWIFT_VERSION: "5.0"               # Swift 6 strict concurrency rejects Kotlin closures in Task.detached
+configFiles:
+  Debug: Configuration/Base.xcconfig
+  Release: Configuration/Base.xcconfig
+targets:
+  iosApp:
+    type: application
+    platform: iOS
+    sources: [iosApp]
+    dependencies:
+      - package: Citadel
+        product: Citadel
+    info:
+      path: iosApp/Info.plist
+      properties:
+        CFBundleDisplayName: Toy Collection   # owner decision OD-1 (Section 4.3)
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        ITSAppUsesNonExemptEncryption: false
+        # Required by Compose Multiplatform: ComposeUIViewController checks this key at launch
+        # and stops the app if it is missing. It also enables 120 Hz on ProMotion screens.
+        CADisableMinimumFrameDurationOnPhone: true
+        UILaunchScreen: {}
+        NSPhotoLibraryUsageDescription: Toy Collection uses the photo that you select to show it with a toy or a manufacturer in your catalog.
+        NSLocalNetworkUsageDescription: Toy Collection uses the local network to synchronize your catalog with your SFTP server or web server.
+        # Owner decision OD-3 = (C): allow http:// Web Server URLs everywhere (both LAN and internet servers).
+        # CRITICAL: Do NOT add NSAllowsLocalNetworking here — on iOS 10+, its presence causes iOS to ignore NSAllowsArbitraryLoads!
+        NSAppTransportSecurity:
+          NSAllowsArbitraryLoads: true
+        CFBundleLocalizations: [en, de, es, fr, it, pt]
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        UISupportedInterfaceOrientations~ipad:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationPortraitUpsideDown
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(TOYDB_BUNDLE_ID)   # = com.gepetto.slotcarscollection, set in Base.xcconfig
+        TARGETED_DEVICE_FAMILY: "1,2"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        FRAMEWORK_SEARCH_PATHS: "$(SRCROOT)/../composeApp/build/xcode-frameworks/$(CONFIGURATION)/$(SDK_NAME)"
+        OTHER_LDFLAGS: ["-framework", "composeApp"]
+        ENABLE_USER_SCRIPT_SANDBOXING: NO
+    preBuildScripts:
+      - name: Compile Kotlin Framework
+        basedOnDependencyAnalysis: false
+        script: |
+          # Xcode does not read the shell profile: select a native-architecture (arm64 on Apple Silicon)
+          # JDK 21 explicitly so Kotlin/Native cinterop never hits an x86_64/arm64 JNI mismatch (BUG-017).
+          HOST_ARCH="$(uname -m)"
+          pick_jdk21() {
+            local candidate list old_ifs
+            list="$(find "$HOME/.gradle/jdks" /Library/Java/JavaVirtualMachines -maxdepth 5 -type d -name Home 2>/dev/null || true)"
+            old_ifs="$IFS"
+            IFS="$(printf '\n\b')"
+            for pattern in "*jetbrains*21*" "*jbr*21*" "*21*"; do
+              for candidate in $list; do
+                case "$candidate" in
+                  $pattern)
+                    if [ -x "$candidate/bin/java" ] && file "$candidate/bin/java" | grep -q "$HOST_ARCH" && "$candidate/bin/java" -version 2>&1 | grep -q 'version "21\.'; then
+                      IFS="$old_ifs"; echo "$candidate"; return 0
+                    fi
+                    ;;
+                esac
+              done
+            done
+            IFS="$old_ifs"
+            candidate="$(/usr/libexec/java_home -a "$HOST_ARCH" -v 21 2>/dev/null || true)"
+            if [ -n "$candidate" ] && [ -x "$candidate/bin/java" ] && file "$candidate/bin/java" | grep -q "$HOST_ARCH" && "$candidate/bin/java" -version 2>&1 | grep -q 'version "21\.'; then
+              echo "$candidate"; return 0
+            fi
+            # Same JDK as the terminal on the owner's Mac (JBR 25, Section 2.3). Warn, because it is not JDK 21.
+            candidate="/Applications/Android Studio.app/Contents/jbr/Contents/Home"
+            if [ -x "$candidate/bin/java" ] && file "$candidate/bin/java" | grep -q "$HOST_ARCH"; then
+              echo "warning: no $HOST_ARCH JDK 21 found; using Android Studio JBR: $("$candidate/bin/java" -version 2>&1 | head -1)" >&2
+              echo "$candidate"; return 0
+            fi
+            return 1
+          }
+          if ! JAVA_HOME="$(pick_jdk21)"; then
+            echo "error: no $HOST_ARCH JDK found. Install an arm64 JDK 21 (see .agents/IOS_PORT_PLAN.md section 2.3)." >&2
+            exit 1
+          fi
+          export JAVA_HOME
+          cd "$SRCROOT/.."
+          ./gradlew :composeApp:embedAndSignAppleFrameworkForXcode

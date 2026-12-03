@@ -19,7 +19,7 @@ Pour connecter l'application à votre serveur, saisissez ces **5 informations cl
 * **Hôte SFTP** : L'adresse Internet de votre serveur (par exemple `sftp.macollection.com` ou `192.168.1.50`).
 * **Port** : Le canal de communication pour les transferts sécurisés (généralement `22`).
 * **Nom d'utilisateur** : Le compte créé sur le serveur pour accéder à vos fichiers.
-* **Mot de passe** (ou Clé SSH) : L'identifiant secret pour vous authentifier en toute sécurité.
+* **Mot de passe** (ou Clé SSH sur ordinateur) : L'identifiant secret pour vous authentifier en toute sécurité.
 * **Répertoire SFTP (Chemin distant)** : Le dossier spécifique sur le serveur où la base de données et les photos seront enregistrées (par exemple `/home/utilisateur/toydb/` ou `./toydb/`). Laissé vide, il utilise le répertoire personnel par défaut.
 
 ---

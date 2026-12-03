@@ -361,7 +361,7 @@ All rights reserved.</string>
     <string name="danger_zone_confirm_btn">Reset Database</string>
     <string name="danger_zone_resetting">Resetting database to defaults...</string>
     <string name="danger_zone_done">Database reset complete. You can now maintain your own collection.</string>
-    <string name="danger_zone_failed">Failed to reset database: %1</string>
+    <string name="danger_zone_failed">Failed to reset database: %1$s</string>
     <string name="info_tab_your_collection">Your Collection</string>
     <string name="home_banner_switch_pre">\n\n\tTo switch from Gepetto\'s collection to your own collection, see the </string>
     <string name="home_banner_link_your_collection">Your Collection Guide</string>

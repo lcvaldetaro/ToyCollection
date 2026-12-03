@@ -5,7 +5,7 @@ import club.gepetto.composeutils.GcCard
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.ui.graphics.toArgb
-import club.gepetto.composeutils.textAsBitmap
+import com.gepetto.toydb.utils.renderTextBitmap
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.material.icons.Icons
@@ -215,7 +215,7 @@ fun MakerItemCard(
         }
     }
     val textBitmap = remember(maker.name, textColor) {
-        textAsBitmap(text = maker.name, textColor = textColor.toArgb())
+        renderTextBitmap(text = maker.name, textColor = textColor.toArgb())
     }
 
     GcCard(

@@ -3,6 +3,17 @@ package com.gepetto.toydb.platform
 import okio.Path
 import okio.Sink
 
+/** True when [name] is a plain file name that is safe to write into the photo folder (no path parts or control characters). */
+internal fun isValidPhotoName(name: String): Boolean {
+    if (name.isEmpty() || name == "." || name == "..") return false
+    if (name.contains('/') || name.contains('\\') || name.contains(':') || name.contains("..")) return false
+    for (ch in name) {
+        val code = ch.code
+        if (code < 32 || code == 127) return false
+    }
+    return true
+}
+
 data class BackupPhoto(val entryName: String, val source: Path, val modified: Long)
 
 expect object BackupArchive {

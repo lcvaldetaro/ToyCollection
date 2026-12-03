@@ -39,6 +39,7 @@ class ToyCollectionAnalyticsTest {
         assertEquals("toy_collection_desktop_new_installation_WINDOWS", ToyCollectionAnalytics.getFirstInstallEventLiteral("WINDOWS"))
         assertEquals("toy_collection_desktop_new_installation_LINUX", ToyCollectionAnalytics.getFirstInstallEventLiteral("LINUX"))
         assertEquals("toy_collection_mobile_new_installation", ToyCollectionAnalytics.getFirstInstallEventLiteral("Android"))
+        assertEquals("toy_collection_mobile_new_installation", ToyCollectionAnalytics.getFirstInstallEventLiteral("iOS"))
         assertEquals("toy_collection_web_new_installation", ToyCollectionAnalytics.getFirstInstallEventLiteral("Web"))
         assertEquals("toy_collection_new_installation", ToyCollectionAnalytics.getFirstInstallEventLiteral("UNKNOWN"))
     }
@@ -49,6 +50,7 @@ class ToyCollectionAnalyticsTest {
         assertEquals("toy_collection_desktop_home_impression_WINDOWS", ToyCollectionAnalytics.getMainLoadEventLiteral("WINDOWS"))
         assertEquals("toy_collection_desktop_home_impression_LINUX", ToyCollectionAnalytics.getMainLoadEventLiteral("LINUX"))
         assertEquals("toy_collection_mobile_home_impression", ToyCollectionAnalytics.getMainLoadEventLiteral("Android"))
+        assertEquals("toy_collection_mobile_home_impression", ToyCollectionAnalytics.getMainLoadEventLiteral("iOS"))
         assertEquals("toy_collection_web_home_impression", ToyCollectionAnalytics.getMainLoadEventLiteral("Web"))
     }
 
