@@ -3,10 +3,10 @@
 This document provides a technical overview of the architecture and operation of **Gepetto's Toy Database Manager (ToyDb)**. It is based on source code version **1.0.28 (code 28)**.
 
 Related documentation files:
-- `.agents/AGENTS.md`: Workspace rules, coding standards, and project mapping.
-- `README.md`: Targets, architecture summary, initial setup, and execution commands.
-- `SCHEMA.md`: Comprehensive relational database schema documentation.
-- `.agents/TODO.txt`: Backlog and completed development tasks.
+- `../.agents/AGENTS.md`: Workspace rules, coding standards, and project mapping.
+- `../README.md`: Targets, architecture summary, initial setup, and execution commands.
+- `../SCHEMA.md`: Comprehensive relational database schema documentation.
+- `../.agents/TODO.txt`: Backlog and completed development tasks.
 - `../ToyCollection/`: Companion application that displays toy collections for public viewing.
 
 ---
@@ -452,7 +452,7 @@ To maintain concise, clean documentation that reflects only what the active plat
 The filtering is applied dynamically across all supported languages (`en`, `de`, `es`, `fr`, `it`, `pt`).
 
 ### Localization
-String resources are fully localized across six languages under `composeApp/src/commonMain/composeResources/`:
+String resources are fully localized across six languages under `../composeApp/src/commonMain/composeResources`:
 - `values/strings.xml` (English - default)
 - `values-pt/strings.xml` (Portuguese)
 - `values-de/strings.xml` (German)
@@ -536,7 +536,7 @@ The desktop application includes command-line flags for batch execution and auto
 
 ## 11. Verification & Build Commands
 
-According to workspace rules (Rule 14 in `.agents/AGENTS.md`), **never run `gradlew assemble`**. Use the following verification commands:
+According to workspace rules (Rule 14 in `../.agents/AGENTS.md`), **never run `gradlew assemble`**. Use the following verification commands:
 
 ```bash
 # Run Desktop JVM unit tests
@@ -560,4 +560,4 @@ According to workspace rules (Rule 14 in `.agents/AGENTS.md`), **never run `grad
 
 Packaging installers:
 - **macOS DMG**: Build using `./globalsdkgradlew` (Apple Silicon) or `./globalsdkgradlew_intel` (Intel).
-- **Windows MSI**: Build using WiX definitions in `composeApp/wix/main.wxs`.
+- **Windows MSI**: Build using WiX definitions in `../composeApp/wix/main.wxs`.

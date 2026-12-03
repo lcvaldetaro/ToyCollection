@@ -427,7 +427,7 @@ Run the gate that each phase names. All gates MUST pass. From Phase 4 on the gat
 - [ ] **8.2** Serve that folder from a sub-path (for example `/database/web/`) and test that it loads. Also open the URL without the trailing slash (`/database/web`). The server must redirect it to `/database/web/` (ISSUE-31). Record the result of each URL.
 - [x] **8.3** Write the deployment steps in `../README.md` (MIME type for `.wasm`, compression, folder `https://gepetto.club/database/web/`, redirect from `/database/web` to `/database/web/`, `Cache-Control: no-cache` for `index.html` and `composeApp.js`, host name `gepetto.club` only (D14)). Also change the README line `* **Targets**: Desktop (macOS, Windows).` to `* **Targets**: Desktop (macOS, Windows), Android, Web.`. Do not upload anything: the owner does it.
 - [x] **8.4** Update these documents:
-  - `../.agents/HOW_IT_WORKS.md` (targets, source tree, Web limits).
+  - `../.docs/HOW_IT_WORKS.md` (targets, source tree, Web limits).
   - `../.agents/TODO.txt` (tick the web line).
   - `../.docs/published_versions.md`: do NOT change it. The file has no dates. In LapCounter and RaceDirector, the Web section holds only the plain versionCode (for example `283`). After the deploy, the owner replaces "Not available yet" with the versionCode (`232`). Tell the owner.
   - `~/valdetaro/.agents/AGENTS.md` (workspace file, D12): add Web to the Toy Collection targets line (about line 29).

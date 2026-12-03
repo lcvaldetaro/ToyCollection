@@ -4,8 +4,8 @@
 > **Target Application**: Toy Collection / Gepetto Toy Database Manager (`~/valdetaro/ToyCollection`)  
 > **Workspace**: `~/valdetaro`  
 > **Document Location**: `~/valdetaro/ToyCollection/.agents/IOS_PORT_PLAN.md`  
-> **Last Updated**: 2026-11-30 (Rev 6 — Post-commit `385276d` & deep compiler/runtime audit pass: aligned `IosSftpService` with shared `sftpRemotePath`/`sftpRemoteListDir`, recorded owner decision OD-3 = allow `http://` everywhere via `NSAllowsArbitraryLoads: true` without `NSAllowsLocalNetworking`, fixed `ToyRepository.getSftpConfig()` compile error, fixed `withHostKeyRetry` >10s `promptJob.join()` race & `CancellationException` rethrowing & main-thread `getString` template resolution, fixed `pick_jdk21` JDK 25 false match on macOS, added complete `renderTextBitmap`, `inflateStreamRaw` + ZIP64 `0x0001` rules, and `BackupFileHelper.ios.kt` implementations, added `-allowProvisioningDeviceRegistration` for iPhone 16 CLI builds, fixed SFTP `S_IFMT` regular-file bitmask, added `rememberUpdatedState` in photo picker & `addLastModifiedToFileCacheKey(true)` in `Main.kt`, and added `danger_zone_failed` `%1` -> `%1$s` fix across all 6 `strings.xml` files. See Section 8.)  
-> **Current Phase**: Phase 1 (Ready to start — Phase 0 shared libraries `GepettoLabs` already have iOS artifacts on Maven Central; Step 0.3 optional cleanup remains open). All owner decisions (OD-1, OD-2, and OD-3) are answered (Section 4.3).
+> **Last Updated**: 2026-12-03 (Rev 7 — Post-FunHouse `a15f15f` & `GepettoLabs` `37ddcfcf6a` review and verification: synced `libs.versions.toml` pins to mandatory `gepetto-utils 2.1.4` + `gcadslib 0.4.5` (`IrLinkageError` klib-manifest space fix, `BUG-028`) and `uiTooling = 1.13.1`, added `-Xpartial-linkage-loglevel=ERROR` link verification, added `toolchainVendor=JETBRAINS` in `gradle/gradle-daemon-jvm.properties` + `foojay-resolver-convention` in `settings.gradle.kts` (`BUG-029`) and `find`-based `pick_jdk21`, clarified `gcadslib 0.4.5` `IosAdsBridge` (AdMob-only) vs Toy Collection (no ads) and Phase 5A Firebase Analytics without `export(libs.gepetto.adslib)`, added `run-on-device.sh` + 10–20 min first-link Kotlin/Native cache notice, supplied complete compiler-verified `BackupArchive.ios.kt` (`BUG-030`), hardened `IosSftpBridgeImpl` / `IosSftpService` with `IosDownloadItem` (eliminating ~1,500 `STAT` round-trips), `try?` mtime attributes, and `promptJob?.cancel()` (`BUG-031`), and added `SAVEPOINT` nested transaction support in `IosToyDatabase` (`BUG-032`). See Section 8.)  
+> **Current Phase**: Phase 1 (Ready to start — Phase 0 shared libraries `GepettoLabs` `gepetto-utils 2.1.4` and `gcadslib 0.4.5` are on Maven Central and already bumped in the working tree `gradle/libs.versions.toml`; Step 0.3 optional cleanup targets `2.1.5+` / `0.4.6+`). All owner decisions (OD-1, OD-2, and OD-3) are answered (Section 4.3).
 
 ---
 
@@ -40,7 +40,7 @@ Any agent picking up or continuing work on the Toy Collection iOS port **MUST** 
 1. **Read Workspace & Project Rules First**:
    - Read `~/valdetaro/.agents/AGENTS.md` (workspace-wide standards, STE-100 documentation rules, no LaTeX in user markdown/strings, KMP positional string specifiers `%1$s`, never run plain `./gradlew assemble`).
    - Read `~/valdetaro/ToyCollection/.agents/AGENTS.md` (project rules: Dark mode dialogs must have a border, `GcLog` for logging, `sysBackgroundColor()` / `sysTextColor()` / `sysForegroundColor()` for theming).
-   - Read `~/valdetaro/ToyCollection/.agents/HOW_IT_WORKS.md` for the full architectural overview of Toy Collection.
+   - Read `~/valdetaro/ToyCollection/.docs/HOW_IT_WORKS.md` for the full architectural overview of Toy Collection.
 2. **Execute Phases Sequentially**:
    - Follow [Section 7 (Phase-by-Phase Execution Plan)](#7-phase-by-phase-execution-plan-for-agents) in order.
    - Check off (`- [x]`) each step only after its verification gate command passes.
@@ -88,12 +88,13 @@ Any agent picking up or continuing work on the Toy Collection iOS port **MUST** 
 6. **Cloud SFTP Synchronization (`com.gepetto.toydb.service.SftpService`)**:
    - Uses `com.hierynomus:sshj` (JVM/Android-only library) to upload/download JSON, photos, and HTML files over SSH/SFTP. On Web, `WebSftpService` is a stub with `isSupported = false`.
 
-### Current Toolchain & Dependencies (Verified 2026-11-30 from `gradle/libs.versions.toml`)
+### Current Toolchain & Dependencies (Verified 2026-12-03 from `gradle/libs.versions.toml`)
 - **App Version**: `versionName = "3.0.41"`, `versionCode = "241"` (iOS version code will be `241 * 10 + 7 = 2417` via `CommonConfig.iosVersionCode`)
-- **Java / JDK**: OpenJDK 21
+- **Gradle Wrapper**: `9.9.3`
+- **Java / JDK**: OpenJDK 21 (JetBrains Runtime 21 via `gradle-daemon-jvm.properties` `toolchainVendor=JETBRAINS`)
 - **Kotlin**: `2.4.21`
 - **AGP**: `9.5.3` (`compileSdk = 37.2`, `minSdk = 24`, `targetSdk = 37`)
-- **JetBrains Compose Multiplatform**: `1.12.2`
+- **JetBrains Compose Multiplatform**: `1.12.2` (AndroidX `ui-tooling` / `ui-tooling-preview`: `1.13.1`)
 - **Navigation 3**: `androidx.navigation3:navigation3-runtime:1.2.2`, `org.jetbrains.androidx.navigation3:navigation3-ui:1.2.0`, `lifecycle-viewmodel-navigation3:2.11.0`
 - **Material3 Adaptive**: `1.3.0`
 - **Coil 3**: `3.6.3` (`coil-compose`; note `gepetto-utils` pulls in `coil-network-ktor3`)
@@ -108,10 +109,13 @@ All four `club.gepetto` libraries pinned in `ToyCollection/gradle/libs.versions.
 |---|---|---|---|
 | `GepettoLabs/circum` | `club.gepetto:circum` | `2.1.2` | **Yes** |
 | `GepettoLabs/gclog` | `club.gepetto:gclog` | `0.1.2` | **Yes** |
-| `GepettoLabs/gepetto-utils` | `club.gepetto:gepetto-utils` | `2.1.3` | **Yes** |
-| `GepettoLabs/ads-lib` | `club.gepetto:gcadslib` | `0.4.2` | **Yes** |
+| `GepettoLabs/gepetto-utils` | `club.gepetto:gepetto-utils` | `2.1.4` | **Yes** (fixes klib `unique_name` space crash — `BUG-028`) |
+| `GepettoLabs/ads-lib` | `club.gepetto:gcadslib` | `0.4.5` | **Yes** (recompiled against `gepetto-utils 2.1.4` — `BUG-028`) |
 
-And because `ToyCollection/composeApp/build.gradle.kts` directly declares all four in `commonMain.dependencies` (`libs.circum`, `libs.gepetto.utils`, `libs.gepetto.gclog`, `libs.gepetto.adslib`), Gradle automatically upgrades the transitive `circum 2.1.1` / `gclog 0.1.1` references inside `gepetto-utils 2.1.3` and `gcadslib 0.4.2` to `2.1.2` and `0.1.2` (FunHouse BUG-020 workaround is already satisfied in `ToyCollection`!).
+> [!IMPORTANT]
+> **Why `gepetto-utils 2.1.4` and `gcadslib 0.4.5` are mandatory (`BUG-028`, discovered in FunHouse `a15f15f`, 2026-12-02)**:
+> - In `gepetto-utils 2.1.3`, `rootProject.name` was `"Gepetto Utils"` (with a space). Kotlin/Native caches klibs downloaded from Maven Central (`~/.gradle`) and resolves dependencies via the space-separated `depends=` list in each klib's `manifest`. Because `"Gepetto Utils:gepetto-utils"` contained a space, cross-library calls from `gcadslib` into `gepetto-utils` turned into partial-linkage stubs and crashed on the iPhone with `IrLinkageError` (`Function 'isDark' can not be called`). `gepetto-utils 2.1.4` (`rootProject.name = "GepettoUtils"`) and `gcadslib 0.4.5` fix this, and are **already bumped** in the working tree `ToyCollection/gradle/libs.versions.toml` — **do not revert those edits**.
+> - Note: the published `.module` files for `gepetto-utils 2.1.4` and `gcadslib 0.4.5` on Maven Central **still** declare `circum 2.1.1` and `gclog 0.1.1` internally. Because `ToyCollection/composeApp/build.gradle.kts` directly declares all four libraries in `commonMain.dependencies` (`libs.circum` `2.1.2`, `libs.gepetto.utils` `2.1.4`, `libs.gepetto.gclog` `0.1.2`, `libs.gepetto.adslib` `0.4.5`), Gradle automatically upgrades those transitive references to `2.1.2` and `0.1.2` (keep all four declared directly!).
 
 ---
 
@@ -119,7 +123,7 @@ And because `ToyCollection/composeApp/build.gradle.kts` directly declares all fo
 
 ### 2.1 Hardware & macOS Environment
 - **Machine**: macOS on Apple Silicon (or Intel Mac).
-- **JDK 21 (matching host CPU architecture — CRITICAL for `cinterop`)**: Required for all Gradle builds. Xcode pre-build scripts do not read `~/.zshrc`. Furthermore, unlike FunHouse (which has no `cinterop` blocks), Toy Collection compiles `sqlite3.def` via Kotlin/Native `cinterop`, which loads `libkotlinxcinteropjvmcallbacks.dylib` (`arm64` on Apple Silicon) directly into the Gradle JVM process via JNI (`BUG-017`). On Macs where `/usr/libexec/java_home -v 21` resolves to an Intel `x86_64` JDK (such as Rosetta `zulu-21.jdk`), `cinterop` crashes with `UnsatisfiedLinkError: incompatible architecture (have 'arm64', need 'x86_64')`. Therefore, the Xcode pre-build script must select a JDK 21 whose binary architecture matches `uname -m` (checking `/usr/libexec/java_home -a "$(uname -m)" -v 21`, `~/.gradle/jdks/*21*`, and `/Library/Java/JavaVirtualMachines/*21*` before falling back — see Section 6.9.1). The JDKs installed on the code owner's Mac are listed in Section 2.3.
+- **JDK 21 (matching host CPU architecture — CRITICAL for `cinterop` and Rosetta avoidance)**: Required for all Gradle builds. Both the Gradle **daemon** (`gradle/gradle-daemon-jvm.properties`, which must specify `toolchainVendor=JETBRAINS` — `BUG-029`) and the Xcode **launcher** (`JAVA_HOME` in `preBuildScripts`, `BUG-017`) must use a JDK matching the Mac's native architecture (`arm64` on Apple Silicon). Unlike FunHouse (which has no `cinterop` blocks), Toy Collection compiles `sqlite3.def` via Kotlin/Native `cinterop`, which loads `libkotlinxcinteropjvmcallbacks.dylib` (`arm64` on Apple Silicon) via JNI; an `x86_64` Rosetta JVM (such as `/Library/Java/JavaVirtualMachines/zulu-21.jdk`) either runs the whole build slowly under Rosetta or crashes `cinterop` with `UnsatisfiedLinkError: incompatible architecture (have 'arm64', need 'x86_64')`. See Sections 2.3, 6.2.0, and 6.9.1.
 - **Xcode**: Installed at `/Applications/Xcode.app` (Xcode 27.2, iOS 26.5 Simulator runtime with iPhone 17, 17 Pro, 17 Pro Max, iPad simulators).
 - **XcodeGen**: Installed via Homebrew (`brew install xcodegen`, verified v2.49.0 installed during FunHouse port). Used to generate `iosApp/iosApp.xcodeproj` cleanly from `iosApp/project.yml` without hand-editing `project.pbxproj` (FunHouse BUG-018).
 - **No CocoaPods Needed**: Compose Multiplatform embeds the Kotlin framework directly via `:composeApp:embedAndSignAppleFrameworkForXcode`.
@@ -130,18 +134,18 @@ Run these on any new Mac before building:
 sudo xcode-select -s /Applications/Xcode.app/Contents/Developer
 sudo xcodebuild -license accept
 xcodebuild -version
-# Verify a native-architecture (arm64 on Apple Silicon, x86_64 on Intel) JDK 21 exists
-find "$HOME/.gradle/jdks" /Library/Java/JavaVirtualMachines -maxdepth 3 -name java 2>/dev/null
+# Verify a native-architecture (arm64 on Apple Silicon, x86_64 on Intel) JDK 21 exists (macOS JDK paths are depth 5-6)
+find "$HOME/.gradle/jdks" /Library/Java/JavaVirtualMachines -maxdepth 6 -name java -type f 2>/dev/null
 which xcodegen || brew install xcodegen
 # Which JDK the terminal Gradle launcher uses (Section 2.3)
 echo "$JAVA_HOME"; "$JAVA_HOME/bin/java" -version 2>&1 | head -1; file "$JAVA_HOME/bin/java"
 ```
 
-### 2.3 JDKs on the Code Owner's Mac (checked 2026-11-30)
-- **Gradle Daemon Toolchain (`gradle/gradle-daemon-jvm.properties`)**: pins `toolchainVersion=21`, so Gradle automatically runs its build daemon on an `arm64` JDK 21 regardless of which `arm64` launcher JVM invokes `./gradlew`.
-- **Terminal** (`./gradlew` in Sections 3 and 7): the shell sets `JAVA_HOME` to Android Studio's bundled JBR (`/Applications/Android Studio.app/Contents/jbr/Contents/Home`, **JDK 25, arm64**). The owner builds Desktop, Android and Web with it every day; Gradle's daemon JVM toolchain hands the build to an `arm64` JDK 21 daemon, so `cinterop` (BUG-017) works cleanly. Do not change the owner's `JAVA_HOME`.
-- **`/usr/libexec/java_home -v 21`** returns `zulu-21.jdk` (**JDK 21, x86_64**), and **`/usr/libexec/java_home -a arm64 -v 21`** returns `zulu-25.jdk` (**JDK 25, arm64**, because macOS `java_home -v 21` matches `21+` when no `arm64` JDK 21 is in `/Library/Java/JavaVirtualMachines` — BUG-025). Do **not** trust `java_home -v 21` without also checking `'version "21\.'`.
-- **arm64 JDK 21 installations in `~/.gradle/jdks/`**: `~/.gradle/jdks/eclipse_adoptium-21-aarch64-os_x.2/jdk-21.0.7+6/Contents/Home` and `~/.gradle/jdks/jetbrains_s_r_o_-21-aarch64-os_x.2/jbrsdk_jcef-21.0.10-osx-aarch64-b1163.105/Contents/Home`. The Xcode pre-build script (`pick_jdk21`, Section 6.9.1) checks both CPU architecture (`uname -m`) and `'version "21\.'`, selecting `eclipse_adoptium-21` so terminal and Xcode builds share the same `arm64` JDK 21 daemon.
+### 2.3 JDKs on the Code Owner's Mac (checked 2026-12-03)
+- **Gradle Daemon Toolchain (`gradle/gradle-daemon-jvm.properties` — `BUG-029`)**: Currently pins only `toolchainVersion=21` without `toolchainVendor`. As discovered in FunHouse (`a15f15f`, 2026-12-02), with "any vendor" Gradle can pick `/Library/Java/JavaVirtualMachines/zulu-21.jdk` (`x86_64` Rosetta, ignoring `JAVA_HOME`), running builds under Rosetta and downloading a duplicate `x86_64` Kotlin/Native compiler. Step 1.0 updates `gradle/gradle-daemon-jvm.properties` to `toolchainVendor=JETBRAINS` (`toolchainVersion=21`) and adds `foojay-resolver-convention` to `settings.gradle.kts` (matching FunHouse), so Gradle always uses the native `arm64` JetBrains Runtime 21 (`jetbrains_s_r_o_-21-aarch64`) and shares the same daemon as FunHouse.
+- **Terminal** (`./gradlew` in Sections 3 and 7): the shell sets `JAVA_HOME` to Android Studio's bundled JBR (`/Applications/Android Studio.app/Contents/jbr/Contents/Home`, **JDK 25, arm64**). The owner builds Desktop, Android and Web with it every day; Gradle's daemon JVM toolchain hands the build to the `arm64` JetBrains JDK 21 daemon, so `cinterop` (`BUG-017`) works cleanly. Do not change the owner's `JAVA_HOME`.
+- **`/usr/libexec/java_home -v 21`** returns `zulu-21.jdk` (**JDK 21, x86_64**), and **`/usr/libexec/java_home -a arm64 -v 21`** returns `zulu-25.jdk` (**JDK 25, arm64**, because macOS `java_home -v 21` matches `21+` when no `arm64` JDK 21 is in `/Library/Java/JavaVirtualMachines` — `BUG-025`). Do **not** trust `java_home -v 21` without also checking `'version "21\.'`.
+- **arm64 JDK 21 installations in `~/.gradle/jdks/`**: `~/.gradle/jdks/jetbrains_s_r_o_-21-aarch64-os_x.2/jbrsdk_jcef-21.0.10-osx-aarch64-b1163.105/Contents/Home` and `~/.gradle/jdks/eclipse_adoptium-21-aarch64-os_x.2/jdk-21.0.7+6/Contents/Home`. The Xcode pre-build script (`pick_jdk21`, Section 6.9.1) uses `find` (avoiding `zsh` `no matches found` glob failures), checks both CPU architecture (`uname -m`) and `'version "21\.'`, and prefers `jetbrains_s_r_o_-21` first so terminal and Xcode builds use the exact same `arm64` JDK 21.
 
 ---
 
@@ -155,6 +159,8 @@ Most development and verification is performed on the **iOS Simulator** (fast, z
    cd ~/valdetaro/ToyCollection
    ./gradlew :composeApp:linkDebugFrameworkIosSimulatorArm64
    ```
+   > [!NOTE]
+   > **First-link Kotlin/Native cache duration (FunHouse `a15f15f`)**: The first framework link on a machine (or the first link for `iosArm64` vs `iosSimulatorArm64`, or after upgrading a KMP dependency) compiles Kotlin/Native library caches and **can run for 10–20 minutes without printing anything**. Agents must set generous command timeouts and never kill `:composeApp:linkDebugFrameworkIos*` or `xcodebuild` prematurely!
 2. **Generate Xcode Project & Build Simulator App**:
    ```bash
    cd ~/valdetaro/ToyCollection/iosApp
@@ -189,23 +195,29 @@ Most development and verification is performed on the **iOS Simulator** (fast, z
 2. **Prepare the iPhone (once)**:
    - Connect the iPhone 16 with a USB cable (or use the same Wi-Fi after the first pairing), unlock it, and tap **Trust** when it asks to trust this Mac.
    - Turn on **Settings -> Privacy & Security -> Developer Mode** on the iPhone, then restart it when it asks. The option shows only after Xcode has seen the device once.
-   - Get the device name and identifier for the commands below:
+   - Check connected devices:
      ```bash
      xcrun devicectl list devices
      ```
    - With a free Personal Team only: after the first install, open **Settings -> General -> VPN & Device Management** on the iPhone and trust the developer certificate.
-3. **Build, Install, and Launch on iPhone 16**:
-   ```bash
-   cd ~/valdetaro/ToyCollection/iosApp
-   xcodegen
-   xcodebuild -project iosApp.xcodeproj -scheme iosApp \
-              -destination 'platform=iOS,name=<iPhone Name>' \
-              -configuration Debug -derivedDataPath build \
-              -allowProvisioningUpdates -allowProvisioningDeviceRegistration build
-   xcrun devicectl device install app --device <iPhone Identifier> \
-              build/Build/Products/Debug-iphoneos/iosApp.app
-   xcrun devicectl device process launch --device <iPhone Identifier> com.gepetto.slotcarscollection
-   ```
+3. **Build, Install, and Launch on iPhone 16 (`./run-on-device.sh`)**:
+   - Preferred one-command workflow (modeled on `FunHouse/run-on-device.sh`, Section 6.9.8 — auto-detects the first connected physical iPhone UDID, re-runs `xcodegen` when `project.yml` changed, builds with `-allowProvisioningUpdates -allowProvisioningDeviceRegistration`, streams `[MM:SS]` progress while logging to `iosApp/build/device-build.log`, installs, and launches):
+     ```bash
+     cd ~/valdetaro/ToyCollection
+     ./run-on-device.sh
+     ```
+   - Equivalent manual commands (using UDID `<Device UDID>` from `xcrun devicectl list devices`):
+     ```bash
+     cd ~/valdetaro/ToyCollection/iosApp
+     xcodegen
+     xcodebuild -project iosApp.xcodeproj -scheme iosApp \
+                -destination "id=<Device UDID>" \
+                -configuration Debug -derivedDataPath build/dd \
+                -allowProvisioningUpdates -allowProvisioningDeviceRegistration build
+     xcrun devicectl device install app --device <Device UDID> \
+                build/dd/Build/Products/Debug-iphoneos/iosApp.app
+     xcrun devicectl device process launch --device <Device UDID> com.gepetto.slotcarscollection
+     ```
 
 ---
 
@@ -276,6 +288,9 @@ Every pitfall discovered during the FunHouse iOS port is preemptively solved in 
 7. **`SwiftUI` can create the view controller more than once (FunHouse BUG-009)**: One-time setup in `MainViewController()` (logging, database) must be guarded so it runs only once (Section 6.8).
 8. **`iosSimulatorArm64Test` runs `commonTest` (FunHouse BUG-030)**: Adding iOS targets makes the 3 existing `commonTest` classes (`HtmlSyncServiceHashTest`, `LanguageModelTest`, `JsonDateParserTest`) run in the simulator. They must not read files by relative path or use JVM-only APIs. Check them in Step 2.6.
 9. **Keep the iOS compile green from Phase 1 (Rev 5)**: FunHouse found most iOS problems only when it first compiled iOS. Step 1.3a creates placeholder `actual` declarations so `:composeApp:compileKotlinIosSimulatorArm64` passes before any real iOS code exists; every later step must keep it passing.
+10. **Library klib `unique_name` spaces & `-Xpartial-linkage-loglevel=ERROR` (FunHouse `a15f15f`, `BUG-028`)**: Kotlin/Native caches klibs from Maven Central (`~/.gradle`) and parses their `depends=` manifest list by spaces. `gepetto-utils 2.1.3` had `rootProject.name = "Gepetto Utils"`, turning calls from `gcadslib` into `gepetto-utils` into `IrLinkageError` runtime crash stubs on the iPhone. Use `gepetto-utils 2.1.4` (`GepettoUtils`) and `gcadslib 0.4.5`, and check framework linking with `-Xpartial-linkage-loglevel=ERROR` (Section 6.2.2 / Step 3.3).
+11. **`toolchainVendor=JETBRAINS` in `gradle/gradle-daemon-jvm.properties` (FunHouse `a15f15f`, `BUG-029`)**: Without a vendor constraint, Gradle can pick an installed Intel (`x86_64`) JDK 21 on Apple Silicon (ignoring `JAVA_HOME`), running builds slowly under Rosetta and risking `cinterop` JNI mismatches. Pin `toolchainVendor=JETBRAINS` in `gradle/gradle-daemon-jvm.properties` and `foojay-resolver-convention` in `settings.gradle.kts` (Section 6.2.0).
+12. **No AdMob in Toy Collection & never `export(libs.gepetto.adslib)` (FunHouse `21646b4` / Section 6.7.5.1)**: `gcadslib 0.4.5` added `IosAdsBridge` for AdMob banners/native ads in FunHouse (Phase 5B). Toy Collection displays **no ads**, so do **not** add `GoogleMobileAds`, `GoogleUserMessagingPlatform`, `GADApplicationIdentifier`, `NSUserTrackingUsageDescription`, `SKAdNetworkItems`, or `AdsBridge.swift`. And when Phase 5A (Firebase Analytics) is later wired, **never** add `export(libs.gepetto.adslib)` to `composeApp/build.gradle.kts` (it fails `linkDebugFrameworkIos*` with `Undefined symbols` on `Context`-taking functions); expose a small Kotlin registration function in `composeApp/src/iosMain/kotlin/` instead.
 
 ### 5.2 iOS Feature Matrix & Parity with Android / Desktop
 
@@ -287,7 +302,7 @@ Every pitfall discovered during the FunHouse iOS port is preemptively solved in 
 | **On-Demand Image Hydration (`SyncImage`)** | Local cache + HTTP | Local cache + HTTP | Direct HTTP URL | **Supported** | Stores downloaded photos in `<Application Support>/data/` (excluded from iCloud backup, OD-2) via `okio.FileSystem.SYSTEM`. |
 | **Add / Pick Photo (`rememberImagePicker`)** | `PickVisualMedia` | `java.awt.FileDialog` | Hidden | **Supported** | Native `PHPickerViewController` (PhotosUI) requests a **JPEG** representation (`public.jpeg`, so iOS converts HEIC photos), writes it to `NSTemporaryDirectory()/picker/<name>.jpg`, and invokes `onImagePicked(path)`. `ToyForm` / `MakerDetailScreen` then copy it into `data/`. |
 | **Rename Secondary Images (`ImageRenameDialog`)** | Supported | Supported | Hidden | **Supported** | Works out-of-the-box via `okio.FileSystem.SYSTEM.atomicMove`! |
-| **Placeholder Numbers (`textAsBitmap`)** | Android `Canvas` | Skia `Canvas` | HTML `Canvas` -> Skia | **Supported (Fix in Plan)** | Note: `gepetto-utils 2.1.3` has a 1x1 stub for `textAsBitmap` on iOS (`Actuals.ios.kt:48`). We will update `gepetto-utils` (or provide a Skia helper in `ToyCollection`) using `org.jetbrains.skia.Canvas` (identical to Desktop) so toy ref numbers render on cards without photos! |
+| **Placeholder Numbers (`textAsBitmap`)** | Android `Canvas` | Skia `Canvas` | HTML `Canvas` -> Skia | **Supported (Fix in Plan)** | Note: `gepetto-utils 2.1.4` still has a 1x1 stub for `textAsBitmap` on iOS (`Actuals.ios.kt:48`). We provide a Skia helper (`renderTextBitmap`) in `ToyCollection` using `org.jetbrains.skia.Canvas` (identical to Desktop) so toy ref numbers render on cards without photos! |
 | **Backup & Restore (`.zip` streaming)** | MediaStore `Downloads/` | Swing `JFileChooser` | Hidden | **Supported** | Streaming ZIP read/write with `okio` + `platform.zlib.*` (raw DEFLATE `-MAX_WBITS`, `crc32`), design fixed in Section 6.6.1, and `UIDocumentPickerViewController` so users can save/restore `.zip` backups to/from iCloud Drive, On My iPhone, or AirDrop. Must read `.zip` files written by Android/Desktop `ZipOutputStream`. |
 | **Reset Database (`DangerZoneCard`)** | Supported | Supported | Hidden | **Supported** | Works out-of-the-box via `DatabaseResetService` (`commonMain`). |
 | **Create Website Pages (`exportHtml`)** | Supported | Supported | Hidden | **Supported** | Writes `.html` catalog pages to `<Application Support>/data/` via `okio.FileSystem.SYSTEM`. |
@@ -315,18 +330,19 @@ The iOS code in this plan does some things differently from `AndroidSftpService.
 
 ### 6.1 Step 0: Shared Libraries (`GepettoLabs`) Status & Transitive Resolution
 
-As verified in Section 1, `ToyCollection/gradle/libs.versions.toml` already pins:
-- `gepettoUtilsVersion = "2.1.3"`
+As verified in Section 1, `ToyCollection/gradle/libs.versions.toml` in the working tree already pins:
+- `gepettoUtilsVersion = "2.1.4"` (mandatory `rootProject.name = "GepettoUtils"` fix for `IrLinkageError` — `BUG-028`)
 - `circumVersion = "2.1.2"`
 - `gcLogVersion = "0.1.2"`
-- `gepettoAdsLib = "0.4.2"`
+- `gepettoAdsLib = "0.4.5"` (recompiled against `gepetto-utils 2.1.4` — `BUG-028`; note its `IosAdsBridge` is for AdMob ads in FunHouse, whereas Toy Collection has **no ads** and only uses `AnalyticsTracker` / `Bundle`)
+- `uiToolingPreview = "1.13.1"` and `uiToolingVersion = "1.13.1"`
 
-And `ToyCollection/composeApp/build.gradle.kts` already declares all four in `commonMain.dependencies`.
+And `ToyCollection/composeApp/build.gradle.kts` already declares all four `club.gepetto` libraries in `commonMain.dependencies` (keep all four declared directly because the `.module` metadata of `2.1.4` and `0.4.5` still specifies `circum 2.1.1` and `gclog 0.1.1`).
 
 > [!NOTE]
 > **Discovery during audit (`textAsBitmap` on iOS — BUG-001)**:
 > In `ExplorerScreen.kt:287` and `MakerDirectoryScreen.kt:218`, Toy Collection calls `club.gepetto.composeutils.textAsBitmap(text = ..., textColor = textColor.toArgb())` to generate a fallback image showing the toy's reference number (e.g., `"101"`) or manufacturer name when a toy/maker has no photo.
-> In `GepettoLabs/gepetto-utils/gepetto-utils/src/iosMain/kotlin/club/gepetto/composeutils/Actuals.ios.kt:48`, `textAsBitmap` is currently a 1x1 blank stub:
+> In `GepettoLabs/gepetto-utils/gepetto-utils/src/iosMain/kotlin/club/gepetto/composeutils/Actuals.ios.kt:48` (checked in `2.1.4`), `textAsBitmap` is still a 1x1 blank stub:
 > ```kotlin
 > actual fun textAsBitmap(text: String, textSize: Float, textColor: Int): PlatformBitmap {
 >     return PlatformBitmap(ImageBitmap(1, 1))
@@ -334,15 +350,24 @@ And `ToyCollection/composeApp/build.gradle.kts` already declares all four in `co
 > ```
 > Because Compose Multiplatform on iOS uses **Skiko / Skia** (the exact same `org.jetbrains.skia.*` API used in `TextAsBitmap.desktop.kt`), we can either:
 > - **Option A (Immediate, zero library republish needed — CHOSEN)**: In `ToyCollection`, add `expect fun renderTextBitmap(text: String, textSize: Float = 120f, textColor: Int = 0xFF000000.toInt()): PlatformBitmap` in `commonMain/.../utils/PlatformSupport.kt` where Android/Desktop/Web delegate to `club.gepetto.composeutils.textAsBitmap(text, textSize, textColor)` and `iosMain` renders the text with `org.jetbrains.skia.Bitmap` / `Canvas` / `Font` (the exact code from `GepettoLabs/gepetto-utils/gepetto-utils/src/desktopMain/kotlin/club/gepetto/composeutils/TextAsBitmap.desktop.kt`). **The defaults must be `120f` and `0xFF000000` — the same as the library's `expect fun textAsBitmap`.** Both call sites pass no `textSize`, so any other default changes the badge size on Android, Desktop and Web.
-> - **Option B (Library fix in `GepettoLabs/gepetto-utils` during Step 0.7)**: Also replace the 1x1 stub in `GepettoLabs/gepetto-utils/.../Actuals.ios.kt` with the Skia implementation when publishing `gepetto-utils 2.1.4`.
+> - **Option B (Optional future library cleanup in `GepettoLabs/gepetto-utils`, Step 0.3)**: Also replace the 1x1 stub in `GepettoLabs/gepetto-utils/.../Actuals.ios.kt` with the Skia implementation when next publishing `gepetto-utils 2.1.5+`.
 > Implementing **Option A** in `ToyCollection` guarantees that toy reference numbers and maker names render immediately on iOS cards without waiting for a Maven Central publish!
 
 ---
 
-### 6.2 Step 1: Gradle Configuration (`libs.versions.toml` & `composeApp/build.gradle.kts`)
+### 6.2 Step 1: Gradle Configuration (`settings.gradle.kts`, `gradle-daemon-jvm.properties`, `libs.versions.toml` & `composeApp/build.gradle.kts`)
+
+#### 6.2.0 Pin Native JetBrains JDK 21 for the Gradle Daemon (`BUG-029`, from FunHouse `a15f15f`)
+1. In `ToyCollection/settings.gradle.kts`, add the foojay toolchain resolver plugin between `pluginManagement { ... }` and `dependencyResolutionManagement { ... }` (identical to `FunHouse/settings.gradle.kts`):
+   ```kotlin
+   plugins {
+       id("org.gradle.toolchains.foojay-resolver-convention") version "1.0.0"
+   }
+   ```
+2. Update `ToyCollection/gradle/gradle-daemon-jvm.properties` to match `FunHouse/gradle/gradle-daemon-jvm.properties` (`cp ~/valdetaro/FunHouse/gradle/gradle-daemon-jvm.properties ~/valdetaro/ToyCollection/gradle/gradle-daemon-jvm.properties`, or run `./gradlew updateDaemonJvm --jvm-version=21 --jvm-vendor=jetbrains`), ensuring `toolchainVendor=JETBRAINS` and `toolchainVersion=21` are set so Gradle never selects an Intel `x86_64` JDK under Rosetta on Apple Silicon.
 
 #### 6.2.1 Modify `ToyCollection/gradle/libs.versions.toml`
-Add `ktor-client-darwin` under `[libraries]` (using the existing `ktorClientCore = "3.6.2"` version ref). It is already a transitive dependency through `gepetto-utils` (Section 1); the explicit entry only keeps its version aligned with `ktor-client-core`:
+**Preserve the existing unstaged version bumps** in `ToyCollection/gradle/libs.versions.toml` (`gepettoUtilsVersion = "2.1.4"`, `gepettoAdsLib = "0.4.5"`, `uiToolingPreview = "1.13.1"`, `uiToolingVersion = "1.13.1"`), and add `ktor-client-darwin` under `[libraries]` (using the existing `ktorClientCore = "3.6.2"` version ref). It is already a transitive dependency through `gepetto-utils` (Section 1); the explicit entry only keeps its version aligned with `ktor-client-core`:
 ```toml
 ktor-client-darwin = { module = "io.ktor:ktor-client-darwin", version.ref = "ktorClientCore" }
 ```
@@ -386,11 +411,11 @@ ktor-client-darwin = { module = "io.ktor:ktor-client-darwin", version.ref = "kto
             // Must be dynamic (false): a static framework in Frameworks/ fails simulator install (FunHouse BUG-032).
             isStatic = false
             // No export(...): Swift only uses MainViewController(), registerIosSftpBridge() and IosSftpBridge,
-            // which are declared in this module (FunHouse BUG-015).
+            // which are declared in this module (FunHouse BUG-015; never export libs.gepetto.adslib!).
         }
     }
    ```
-   `platform.zlib` is a built-in Kotlin/Native platform library and links `libz` by itself. No extra `linkerOpts` are needed. If the test executable fails to link with `Undefined symbols: _sqlite3_*`, add `iosTarget.binaries.all { linkerOpts("-lsqlite3") }` and log it in Section 9.
+   `platform.zlib` is a built-in Kotlin/Native platform library and links `libz` by itself. No extra `linkerOpts` are needed. If the test executable fails to link with `Undefined symbols: _sqlite3_*`, add `iosTarget.binaries.all { linkerOpts("-lsqlite3") }` and log it in Section 9. During Step 3.3, also verify once with `freeCompilerArgs += "-Xpartial-linkage-loglevel=ERROR"` inside `iosTarget.binaries.framework { ... }` so any unresolved cross-klib stub (`BUG-028`) fails at link time (keep the flag permanently if all third-party libraries link cleanly without false-positive warnings).
 3. **Add `iosMain` Source Set Dependencies**:
    Kotlin 2.4 applies the default hierarchy template, so `iosMain` (shared by `iosArm64Main` and `iosSimulatorArm64Main`) and `iosTest` already exist. **Do not** use `by creating` or `dependsOn` (it fails with "source set already exists", and a manual `dependsOn` turns off the default template). Inside `sourceSets { ... }`, after `wasmJsMain`, use the same style as the rest of the file:
    ```kotlin
@@ -493,6 +518,7 @@ class IosSqlCursor(
 class IosToyDatabase(dbPath: String) : ToyDatabase {
     private var db: CPointer<sqlite3>? = null
     private val lock = NSRecursiveLock()
+    private var transactionDepth = 0
 
     init {
         memScoped {
@@ -603,15 +629,35 @@ class IosToyDatabase(dbPath: String) : ToyDatabase {
         }
     }
 
+    // Supports nested transactions via SQLite SAVEPOINTs (matching Android's SQLiteDatabase.beginTransaction()),
+    // because lock is reentrant (NSRecursiveLock) and a second BEGIN IMMEDIATE would fail (`BUG-032`).
     override fun <T> transaction(block: () -> T): T = withDbLock {
-        execute("BEGIN IMMEDIATE")
+        val depth = transactionDepth
+        val savepoint = "sp_$depth"
+        if (depth == 0) {
+            execute("BEGIN IMMEDIATE")
+        } else {
+            execute("SAVEPOINT $savepoint")
+        }
+        transactionDepth = depth + 1
         return@withDbLock try {
             val result = block()
-            execute("COMMIT")
+            transactionDepth = depth
+            if (depth == 0) {
+                execute("COMMIT")
+            } else {
+                execute("RELEASE SAVEPOINT $savepoint")
+            }
             result
         } catch (e: Throwable) {
+            transactionDepth = depth
             try {
-                execute("ROLLBACK")
+                if (depth == 0) {
+                    execute("ROLLBACK")
+                } else {
+                    execute("ROLLBACK TO SAVEPOINT $savepoint")
+                    execute("RELEASE SAVEPOINT $savepoint")
+                }
             } catch (rbEx: Throwable) {
                 GcLog.w("IosToyDatabase: Rollback failed: ${rbEx.message}")
             }
@@ -858,7 +904,7 @@ actual fun renderTextBitmap(
 ```
 
 #### 6.5.2 `renderTextBitmap` Fix for Toy Reference Numbers on iOS (`PlatformSupport.kt`)
-As noted in Section 6.1 (BUG-001), `gepetto-utils 2.1.3` returns a 1x1 blank bitmap for `textAsBitmap` on iOS. To make sure toy reference number badges and manufacturer fallback badges render crisply on iOS just like Desktop and Android:
+As noted in Section 6.1 (BUG-001), `gepetto-utils 2.1.4` still returns a 1x1 blank bitmap for `textAsBitmap` on iOS (`Actuals.ios.kt:48`). To make sure toy reference number badges and manufacturer fallback badges render crisply on iOS just like Desktop and Android:
 - Add `expect fun renderTextBitmap(text: String, textSize: Float = 120f, textColor: Int = 0xFF000000.toInt()): club.gepetto.composeutils.PlatformBitmap` to `commonMain/.../utils/PlatformSupport.kt`. **Keep `120f`**: it is the `gepetto-utils` default that the current call sites use (Section 6.1).
 - In `androidMain`, `desktopMain`, and `wasmJsMain` `PlatformSupport*.kt`, delegate directly to `club.gepetto.composeutils.textAsBitmap(text, textSize, textColor)`.
 - In `iosMain` `PlatformSupport.ios.kt`, implement `renderTextBitmap` using `org.jetbrains.skia.Bitmap`, `org.jetbrains.skia.Canvas`, `org.jetbrains.skia.Font`, `org.jetbrains.skia.Paint`, and `androidx.compose.ui.graphics.asComposeImageBitmap` (the exact Skia code from `TextAsBitmap.desktop.kt`).
@@ -1095,34 +1141,606 @@ The iOS archive must be readable by Android/Desktop `java.util.zip.ZipFile`, mac
 1. **`BackupArchive.write(sink, textEntries, photos, onPhoto)`** — single pass, no temporary files:
    - Write entries in this order: all `textEntries` (UTF-8 bytes of the `String`), then all `photos` in list order (file at `photo.source`, read in 64 KB chunks).
    - For **every** entry: compression method **8 (DEFLATED)**, raw DEFLATE (`deflateInit2(strm, Z_DEFAULT_COMPRESSION, Z_DEFLATED, -MAX_WBITS, 8, Z_DEFAULT_STRATEGY)`), general purpose flag **`0x0808`** (bit 11 = UTF-8 names, bit 3 = sizes and CRC in a data descriptor after the data).
-   - Local file header: CRC, compressed size and uncompressed size = 0 (bit 3 is set); DOS time/date from `photo.modified` for photos and from the current time for text entries; no extra field.
-   - After the data: data descriptor `0x08074b50`, CRC-32 (`platform.zlib.crc32`, updated per chunk), compressed size, uncompressed size (4 bytes each). A single photo is never 4 GB or larger; if one is, throw `IllegalStateException`.
-   - Count bytes written to know each entry's local header offset. Close `deflate` streams in `finally` (`deflateEnd`) so native memory is always freed.
+   - **Local File Header (`BUG-030` — CRITICAL)**: CRC, compressed size and uncompressed size = 0 (bit 3 is set); DOS time/date from `photo.modified` for photos and from the current time for text entries; **`versionNeededToExtract` MUST stay `20` (never `45`) with `extraFieldLength = 0`** (no local `0x0001` extra field). Per PKWARE APPNOTE 4.3.9.2, setting `versionNeededToExtract = 45` or attaching a local `0x0001` extra field tells readers (`java.util.zip`, Finder, 7-Zip) to expect a **24-byte** (8-byte-size) Data Descriptor instead of the **16-byte** (4-byte-size) Data Descriptor written below!
+   - After the data: 16-byte Data Descriptor `0x08074b50`, CRC-32 (`platform.zlib.crc32`, updated per chunk), compressed size, uncompressed size (4 bytes each). A single entry is never 4 GB or larger; guard **both** `uncompressedTotal >= 0xFFFFFFFFL` and `compressedTotal >= 0xFFFFFFFFL` (`IllegalStateException`).
+   - Count bytes written (`ZipWriter.position`) to know each entry's exact local header offset without flushing per entry. Close `deflate` streams in `finally` (`deflateEnd`) so native memory is always freed.
    - Call `onPhoto(done, photos.size)` after each photo.
-   - Central Directory: one record per entry with the real CRC and sizes, the same flag and DOS time, and the local header offset. If the Central Directory offset or any local header offset is `>= 0xFFFFFFFF`, or there are `>= 0xFFFF` entries, set `versionNeededToExtract = 45` (ZIP 4.5; otherwise `20`), set any overflowing 4-byte offset/count to `0xFFFFFFFF` / `0xFFFF`, and write a **ZIP64** extra field (`0x0001`, containing **only** the 8-byte fields whose corresponding 4-byte Central Directory field was set to `0xFFFFFFFF`, per PKWARE APPNOTE 4.5.3) plus the ZIP64 End of Central Directory record (`0x06064b50`) and locator (`0x07064b50`) before the normal EOCD (`0x06054b50`). This is what `ZipOutputStream` does for archives above 4 GB.
-   - Flush and close `sink` (the contract says `write` closes `sink`).
+   - Central Directory: one record per entry with the real CRC and sizes, the same flag and DOS time, and the local header offset. In the **Central Directory** only, if an entry's `localHeaderOffset >= 0xFFFFFFFFL`, set `versionMadeBy = 45` and `versionNeededToExtract = 45` (otherwise `20`), set its 4-byte `localHeaderOffset` field to `0xFFFFFFFF` (`-1`), and attach a 12-byte **ZIP64** extra field (`0x0001`, size `8`, containing only the 8-byte `localHeaderOffset` per PKWARE APPNOTE 4.5.3). If `entries.size >= 0xFFFF`, `cdSize >= 0xFFFFFFFFL`, or `cdStartOffset >= 0xFFFFFFFFL`, write the 56-byte ZIP64 End of Central Directory record (`0x06064b50`, `versionNeeded = 45`) and 20-byte locator (`0x07064b50`) before the 22-byte standard EOCD (`0x06054b50`). This matches what `ZipOutputStream` writes for archives above 4 GB.
+   - Flush and close `sink` in `finally` (the contract says `write` closes `sink`).
 2. **`BackupArchive.readTextEntries(archive: Path): Map<String, String>`**:
    - Opens `FileSystem.SYSTEM.openReadOnly(archive)` (`okio.FileHandle`).
    - Finds the EOCD signature `0x06054b50` by scanning backwards in the last `min(fileSize, 65557)` bytes. If the entry count is `0xFFFF` or the Central Directory offset/size is `0xFFFFFFFF`, read the ZIP64 locator (`0x07064b50`, 20 bytes before the EOCD) and the ZIP64 EOCD record.
    - Reads every Central Directory record (`0x02014b50`). Takes compressed size, uncompressed size and local header offset from the record; if any of those 4-byte fields equals `0xFFFFFFFF`, reads its 8-byte value sequentially from the record's ZIP64 extra field (`0x0001`) **in strict PKWARE APPNOTE 4.5.3 conditional order**: `[uncompressedSize (only if CD uncompressedSize == 0xFFFFFFFF), compressedSize (only if CD compressedSize == 0xFFFFFFFF), localHeaderOffset (only if CD localHeaderOffset == 0xFFFFFFFF)]` (note: in a >4 GB archive of <4 GB photos, `0x0001` is only 8 bytes long with `localHeaderOffset` at byte 0!). **Never trust sizes in the local header** — they are 0 when bit 3 is set (Android/Desktop archives). Do **not** use `FileSystem.openZip` here because `openZip` normalizes `..` segments instead of letting `isValidPhotoName` reject `"images/../evil.jpg"`, and does not check CRC-32.
-   - For entries named `"manifest.json"`, `"photos.json"`, or direct children `"data/<name>.json"` (no further `/`): seek to the local header offset, read **that local header's own** name length and extra length (they can differ from the Central Directory values), skip `30 + nameLen + extraLen`, then read exactly `compressedSize` bytes and decode with method 0 (STORED, copy) or method 8 (raw DEFLATE, `inflateInit2(-MAX_WBITS)`) into a UTF-8 `String`. Any other method -> throw an exception with the method number.
+   - For entries named `"manifest.json"`, `"photos.json"`, or direct children `"data/<name>.json"` (no further `/`): seek to `entry.localHeaderOffset`, read **that local header's own** `nameLen` and `extraLen` (they can differ from the Central Directory values), skip `30 + localNameLen + localExtraLen`, then stream **strictly at most `entry.compressedSize` bytes** (`BUG-030` — bounding `readCompressedChunk` to `remaining = entry.compressedSize` so `inflateStreamRaw` never reads past the payload into the trailing Data Descriptor or next header), decode with method 0 (STORED, including 0-byte STORED entries) or method 8 (raw DEFLATE, `inflateInit2(-MAX_WBITS)`), verify both uncompressed byte count and CRC-32 against the Central Directory, and decode UTF-8. Any other method -> throw an exception with the method number.
    - Does **not** read any `images/*` entries.
 3. **`BackupArchive.extractPhotos(archive: Path, targetDir: Path, modifiedTimes: Map<String, Long>, onPhoto): Int`**:
+   - **Create `targetDir` first** via `FileSystem.SYSTEM.createDirectories(targetDir)` (`BUG-030` — Okio's POSIX `sink()` does not create missing parent directories and fails with `ENOENT` on fresh directories or in `BackupArchiveIosTest`).
    - From the Central Directory, takes entries named `"images/<photoName>"` where `isValidPhotoName(photoName)` is true (Section 6.6.0). `total` for `onPhoto` = the number of these entries.
-   - For each one, streams and inflates the entry in 64 KB chunks into `targetDir / "$photoName.partial"`, checks the CRC-32, then renames it to `targetDir / photoName` (`FileSystem.SYSTEM.atomicMove`, replacing an existing file).
+   - For each one, streams and inflates the entry in 64 KB chunks into `targetDir / "$photoName.partial"`, checks both uncompressed size and CRC-32, then renames it to `targetDir / photoName` (`FileSystem.SYSTEM.atomicMove`, replacing an existing file).
    - Sets the modification time to `modifiedTimes[photoName]`. If the name is missing, uses the entry's DOS date/time from the Central Directory when it is > 0 (same fallback as `BackupArchive.desktop.kt`). Use `NSFileManager.defaultManager.setAttributes(mapOf(NSFileModificationDate to NSDate.dateWithTimeIntervalSince1970(millis / 1000.0)), ofItemAtPath = target.toString(), error = null)`.
    - On any exception, deletes the current `.partial` file before rethrowing. Returns the number of photos written.
-4. **Kotlin/Native `platform.zlib` & Okio C-Interop Rules (`BUG-020` — Mandatory)**:
+4. **Kotlin/Native `platform.zlib` & Okio C-Interop Rules (`BUG-020` & `BUG-030` — Mandatory)**:
+   - **Avoid wildcard `import kotlinx.cinterop.*` alongside `import platform.zlib.*` (`BUG-030`)**: Both packages export `ByteVar`, causing a compile-time `overload resolution ambiguity` if `ByteVar` is referenced. Import explicit `kotlinx.cinterop` symbols (`UByteVar`, `addressOf`, `alloc`, `memScoped`, `ptr`, `reinterpret`, `usePinned`) as shown below.
    - **Never call `addressOf(0)` on an empty `ByteArray`**: In Kotlin/Native, `ByteArray(0).usePinned { it.addressOf(0) }` throws `ArrayIndexOutOfBoundsException`! When deflating an empty file or empty string (`Z_FINISH`), set `strm.next_in = null` and `strm.avail_in = 0u` without pinning the input array (`BackupArchiveIosTest` explicitly tests a 0-byte photo!).
    - **`crc32` uses 64-bit `uLong` (`ULong`) and `UByteVar` on 64-bit iOS (`LP64`)**: Initialize with `var crc = crc32(0uL, null, 0u)`, update with `crc = crc32(crc, pinned.addressOf(offset).reinterpret<UByteVar>(), len.toUInt())`, and convert to 32-bit `crc.toUInt().toInt()` when writing ZIP headers / descriptors.
    - **Always use Little-Endian Okio methods**: Okio's `writeShort` / `writeInt` / `writeLong` are **big-endian**. Every ZIP signature, version, flag, method, time, date, CRC, size, and offset **must** use `writeShortLe` / `writeIntLe` / `writeLongLe` and `readShortLe` / `readIntLe` / `readLongLe`.
    - **MS-DOS Date/Time without `java.util.Calendar`**: Convert between epoch `millis: Long` and MS-DOS 16-bit time/date using `NSCalendar(calendarIdentifier = NSCalendarIdentifierGregorian)`.
-   - **Screen sleep protection**: Toggle `UIApplication.sharedApplication.idleTimerDisabled` on the main queue while `extractPhotos` (and `saveBackup`'s `write`) runs, because `BackupRestoreCard` does not invoke `KeepScreenOn`.
+   - **Screen sleep protection (`BUG-030`)**: Because `BackupArchive.extractPhotos` is a **non-`suspend`** function (`commonMain` contract), toggle `UIApplication.sharedApplication.idleTimerDisabled` via `dispatch_async(dispatch_get_main_queue())` in `try` / `finally` (do **not** call `withContext(Dispatchers.Main)` inside `extractPhotos`). `BackupFileHelper.saveBackup` is `suspend` and toggles `idleTimerDisabled` via `withContext(Dispatchers.Main)` while `write(...)` streams.
 5. **Tests**: see Section 6.10 (round trip, 0-byte photo, and reading a JVM-written fixture).
 
+Complete, compiler-verified `composeApp/src/iosMain/kotlin/com/gepetto/toydb/platform/BackupArchive.ios.kt` (compiled cleanly with `kotlinc-native 2.4.21 -target ios_simulator_arm64` against `okio 3.18.2` and `platform.zlib`; `BackupPhoto` and `isValidPhotoName` live in `commonMain/.../platform/BackupArchive.kt` per Step 6.6.0):
+
 ```kotlin
-// Essential Kotlin/Native zlib + MS-DOS date/time building blocks for BackupArchive.ios.kt
-// (verified against Kotlin/Native 2.4.21 platform.zlib & platform.Foundation):
+@file:OptIn(kotlinx.cinterop.ExperimentalForeignApi::class, kotlinx.cinterop.BetaInteropApi::class)
+package com.gepetto.toydb.platform
+
+import club.gepetto.GcLog
+import kotlinx.cinterop.UByteVar
+import kotlinx.cinterop.addressOf
+import kotlinx.cinterop.alloc
+import kotlinx.cinterop.memScoped
+import kotlinx.cinterop.ptr
+import kotlinx.cinterop.reinterpret
+import kotlinx.cinterop.usePinned
+import okio.Buffer
+import okio.BufferedSink
+import okio.FileHandle
+import okio.FileSystem
+import okio.Path
+import okio.Sink
+import okio.buffer
+import okio.use
+import platform.Foundation.*
+import platform.UIKit.UIApplication
+import platform.darwin.dispatch_async
+import platform.darwin.dispatch_get_main_queue
+import platform.zlib.*
+
+actual object BackupArchive {
+
+    private const val SIG_LOCAL_FILE_HEADER = 0x04034b50
+    private const val SIG_DATA_DESCRIPTOR = 0x08074b50
+    private const val SIG_CENTRAL_DIR_HEADER = 0x02014b50
+    private const val SIG_ZIP64_EOCD = 0x06064b50
+    private const val SIG_ZIP64_LOCATOR = 0x07064b50
+    private const val SIG_EOCD = 0x06054b50
+
+    private const val FLAG_DATA_DESCRIPTOR_UTF8 = 0x0808
+    private const val METHOD_STORED = 0
+    private const val METHOD_DEFLATED = 8
+    private const val VERSION_DEFLATE = 20
+    private const val VERSION_ZIP64 = 45
+    private const val EXTRA_ID_ZIP64 = 0x0001
+
+    actual fun write(
+        sink: Sink,
+        textEntries: Map<String, String>,
+        photos: List<BackupPhoto>,
+        onPhoto: (done: Int, total: Int) -> Unit
+    ) {
+        val writer = ZipWriter(sink)
+        val centralEntries = ArrayList<WrittenZipEntry>(textEntries.size + photos.size)
+        try {
+            val nowMillis = (NSDate().timeIntervalSince1970 * 1000.0).toLong()
+            for ((name, text) in textEntries) {
+                val utf8 = text.encodeToByteArray()
+                var offset = 0
+                centralEntries.add(
+                    writeDeflatedEntry(writer, name, nowMillis) { buf ->
+                        if (offset >= utf8.size) {
+                            -1
+                        } else {
+                            val toCopy = minOf(buf.size, utf8.size - offset)
+                            utf8.copyInto(buf, destinationOffset = 0, startIndex = offset, endIndex = offset + toCopy)
+                            offset += toCopy
+                            toCopy
+                        }
+                    }
+                )
+            }
+
+            val totalPhotos = photos.size
+            photos.forEachIndexed { index, photo ->
+                val isRegularFile = FileSystem.SYSTEM.metadataOrNull(photo.source)?.isRegularFile == true
+                if (isRegularFile) {
+                    FileSystem.SYSTEM.source(photo.source).buffer().use { src ->
+                        centralEntries.add(
+                            writeDeflatedEntry(writer, photo.entryName, photo.modified) { buf ->
+                                src.read(buf)
+                            }
+                        )
+                    }
+                } else {
+                    centralEntries.add(writeDeflatedEntry(writer, photo.entryName, photo.modified) { -1 })
+                }
+                onPhoto(index + 1, totalPhotos)
+            }
+
+            val cdStartOffset = writer.position
+            for (entry in centralEntries) {
+                val needsZip64Offset = entry.localHeaderOffset >= 0xFFFFFFFFL
+                val version = if (needsZip64Offset) VERSION_ZIP64 else VERSION_DEFLATE
+                val extraLen = if (needsZip64Offset) 12 else 0
+
+                writer.writeIntLe(SIG_CENTRAL_DIR_HEADER)
+                writer.writeShortLe(version)
+                writer.writeShortLe(version)
+                writer.writeShortLe(FLAG_DATA_DESCRIPTOR_UTF8)
+                writer.writeShortLe(METHOD_DEFLATED)
+                writer.writeShortLe(entry.dosTime)
+                writer.writeShortLe(entry.dosDate)
+                writer.writeIntLe(entry.crc32)
+                writer.writeIntLe(entry.compressedSize.toInt())
+                writer.writeIntLe(entry.uncompressedSize.toInt())
+                writer.writeShortLe(entry.nameBytes.size)
+                writer.writeShortLe(extraLen)
+                writer.writeShortLe(0) // comment length
+                writer.writeShortLe(0) // disk number start
+                writer.writeShortLe(0) // internal file attributes
+                writer.writeIntLe(0)   // external file attributes
+                writer.writeIntLe(if (needsZip64Offset) -1 else entry.localHeaderOffset.toInt())
+                writer.writeBytes(entry.nameBytes)
+                if (needsZip64Offset) {
+                    writer.writeShortLe(EXTRA_ID_ZIP64)
+                    writer.writeShortLe(8)
+                    writer.writeLongLe(entry.localHeaderOffset)
+                }
+            }
+            val cdSize = writer.position - cdStartOffset
+
+            val needsZip64Eocd = centralEntries.size >= 0xFFFF ||
+                cdSize >= 0xFFFFFFFFL ||
+                cdStartOffset >= 0xFFFFFFFFL
+
+            if (needsZip64Eocd) {
+                val zip64EocdOffset = writer.position
+                writer.writeIntLe(SIG_ZIP64_EOCD)
+                writer.writeLongLe(44L)
+                writer.writeShortLe(VERSION_ZIP64)
+                writer.writeShortLe(VERSION_ZIP64)
+                writer.writeIntLe(0)
+                writer.writeIntLe(0)
+                writer.writeLongLe(centralEntries.size.toLong())
+                writer.writeLongLe(centralEntries.size.toLong())
+                writer.writeLongLe(cdSize)
+                writer.writeLongLe(cdStartOffset)
+
+                writer.writeIntLe(SIG_ZIP64_LOCATOR)
+                writer.writeIntLe(0)
+                writer.writeLongLe(zip64EocdOffset)
+                writer.writeIntLe(1)
+            }
+
+            val count16 = if (centralEntries.size >= 0xFFFF) 0xFFFF else centralEntries.size
+            val cdSize32 = if (cdSize >= 0xFFFFFFFFL) -1 else cdSize.toInt()
+            val cdOffset32 = if (cdStartOffset >= 0xFFFFFFFFL) -1 else cdStartOffset.toInt()
+
+            writer.writeIntLe(SIG_EOCD)
+            writer.writeShortLe(0)
+            writer.writeShortLe(0)
+            writer.writeShortLe(count16)
+            writer.writeShortLe(count16)
+            writer.writeIntLe(cdSize32)
+            writer.writeIntLe(cdOffset32)
+            writer.writeShortLe(0)
+        } finally {
+            runCatching { writer.close() }
+            runCatching { sink.close() }
+        }
+    }
+
+    actual fun readTextEntries(archive: Path): Map<String, String> {
+        val result = LinkedHashMap<String, String>()
+        FileSystem.SYSTEM.openReadOnly(archive).use { handle ->
+            val entries = parseCentralDirectory(handle)
+            for (entry in entries) {
+                if (entry.isDirectory) continue
+                val name = entry.name
+                val isDataChild = name.startsWith("data/") &&
+                    name.endsWith(".json") &&
+                    !name.removePrefix("data/").contains('/')
+                if (name == "manifest.json" || name == "photos.json" || isDataChild) {
+                    val out = Buffer()
+                    streamEntryPayload(handle, entry) { chunk, len ->
+                        out.write(chunk, 0, len)
+                    }
+                    result[name] = out.readUtf8()
+                }
+            }
+        }
+        return result
+    }
+
+    actual fun extractPhotos(
+        archive: Path,
+        targetDir: Path,
+        modifiedTimes: Map<String, Long>,
+        onPhoto: (done: Int, total: Int) -> Unit
+    ): Int {
+        val fs = FileSystem.SYSTEM
+        fs.createDirectories(targetDir)
+        setIdleTimerOnMain(true)
+        try {
+            var extractedCount = 0
+            fs.openReadOnly(archive).use { handle ->
+                val photoEntries = ArrayList<Pair<CentralDirEntry, String>>()
+                for (entry in parseCentralDirectory(handle)) {
+                    if (!entry.isDirectory && entry.name.startsWith("images/")) {
+                        val photoName = entry.name.removePrefix("images/")
+                        if (isValidPhotoName(photoName)) {
+                            photoEntries.add(entry to photoName)
+                        } else {
+                            GcLog.w("BackupArchive.ios: Skipping invalid image entry: ${entry.name}")
+                        }
+                    }
+                }
+
+                val total = photoEntries.size
+                val fm = NSFileManager.defaultManager
+                for ((index, pair) in photoEntries.withIndex()) {
+                    val (entry, photoName) = pair
+                    val targetPath = targetDir.div(photoName)
+                    val partialPath = targetDir.div("$photoName.partial")
+                    fs.delete(partialPath, mustExist = false)
+                    try {
+                        fs.sink(partialPath).buffer().use { outSink ->
+                            streamEntryPayload(handle, entry) { chunk, len ->
+                                outSink.write(chunk, 0, len)
+                            }
+                        }
+                        fs.atomicMove(partialPath, targetPath)
+
+                        val fallbackMillis = dosDateTimeToMillis(entry.dosTime, entry.dosDate)
+                        val mtimeMillis = modifiedTimes[photoName] ?: (if (fallbackMillis > 0L) fallbackMillis else -1L)
+                        if (mtimeMillis > 0L) {
+                            val nsDate = NSDate.dateWithTimeIntervalSince1970(mtimeMillis / 1000.0)
+                            val ok = fm.setAttributes(
+                                mapOf<Any?, Any?>(NSFileModificationDate to nsDate),
+                                ofItemAtPath = targetPath.toString(),
+                                error = null
+                            )
+                            if (!ok) {
+                                GcLog.w("BackupArchive.ios: Could not set mtime for $photoName")
+                            }
+                        }
+                        extractedCount++
+                        onPhoto(index + 1, total)
+                    } catch (t: Throwable) {
+                        runCatching { fs.delete(partialPath, mustExist = false) }
+                        throw t
+                    }
+                }
+            }
+            return extractedCount
+        } finally {
+            setIdleTimerOnMain(false)
+        }
+    }
+
+    private fun setIdleTimerOnMain(disabled: Boolean) {
+        dispatch_async(dispatch_get_main_queue()) {
+            UIApplication.sharedApplication.idleTimerDisabled = disabled
+        }
+    }
+
+    private class ZipWriter(sink: Sink) {
+        private val out: BufferedSink = sink.buffer()
+        var position: Long = 0L
+            private set
+
+        fun writeShortLe(value: Int) {
+            out.writeShortLe(value)
+            position += 2L
+        }
+
+        fun writeIntLe(value: Int) {
+            out.writeIntLe(value)
+            position += 4L
+        }
+
+        fun writeLongLe(value: Long) {
+            out.writeLongLe(value)
+            position += 8L
+        }
+
+        fun writeBytes(bytes: ByteArray, offset: Int = 0, byteCount: Int = bytes.size - offset) {
+            if (byteCount > 0) {
+                out.write(bytes, offset, byteCount)
+                position += byteCount.toLong()
+            }
+        }
+
+        fun close() {
+            out.flush()
+            out.close()
+        }
+    }
+
+    private class WrittenZipEntry(
+        val nameBytes: ByteArray,
+        val dosTime: Int,
+        val dosDate: Int,
+        val crc32: Int,
+        val compressedSize: Long,
+        val uncompressedSize: Long,
+        val localHeaderOffset: Long
+    )
+
+    private class CentralDirEntry(
+        val name: String,
+        val method: Int,
+        val dosTime: Int,
+        val dosDate: Int,
+        val crc32: Int,
+        val compressedSize: Long,
+        val uncompressedSize: Long,
+        val localHeaderOffset: Long,
+        val isDirectory: Boolean
+    )
+
+    private fun writeDeflatedEntry(
+        writer: ZipWriter,
+        entryName: String,
+        modifiedMillis: Long,
+        readChunk: (ByteArray) -> Int
+    ): WrittenZipEntry {
+        val localHeaderOffset = writer.position
+        val nameBytes = entryName.encodeToByteArray()
+        val (dosTime, dosDate) = millisToDosDateTime(modifiedMillis)
+
+        // Local File Header MUST keep versionNeededToExtract = 20 (never 45) with no local 0x0001 extra field
+        // so the 16-byte (4-byte-size) Data Descriptor below remains valid per PKWARE APPNOTE 4.3.9.2 (BUG-030).
+        writer.writeIntLe(SIG_LOCAL_FILE_HEADER)
+        writer.writeShortLe(VERSION_DEFLATE)
+        writer.writeShortLe(FLAG_DATA_DESCRIPTOR_UTF8)
+        writer.writeShortLe(METHOD_DEFLATED)
+        writer.writeShortLe(dosTime)
+        writer.writeShortLe(dosDate)
+        writer.writeIntLe(0) // crc-32 (in data descriptor)
+        writer.writeIntLe(0) // compressed size (in data descriptor)
+        writer.writeIntLe(0) // uncompressed size (in data descriptor)
+        writer.writeShortLe(nameBytes.size)
+        writer.writeShortLe(0) // extra length
+        writer.writeBytes(nameBytes)
+
+        val (crc32Int, compressedSize, uncompressedSize) = deflateStreamRaw(
+            readChunk = readChunk,
+            onCompressedChunk = { chunk, len -> writer.writeBytes(chunk, 0, len) }
+        )
+
+        writer.writeIntLe(SIG_DATA_DESCRIPTOR)
+        writer.writeIntLe(crc32Int)
+        writer.writeIntLe(compressedSize.toInt())
+        writer.writeIntLe(uncompressedSize.toInt())
+
+        return WrittenZipEntry(
+            nameBytes = nameBytes,
+            dosTime = dosTime,
+            dosDate = dosDate,
+            crc32 = crc32Int,
+            compressedSize = compressedSize,
+            uncompressedSize = uncompressedSize,
+            localHeaderOffset = localHeaderOffset
+        )
+    }
+
+    private fun parseCentralDirectory(handle: FileHandle): List<CentralDirEntry> {
+        val fileSize = handle.size()
+        if (fileSize < 22L) {
+            throw IllegalArgumentException("Invalid ZIP archive (size $fileSize < 22 bytes)")
+        }
+        val tailSize = minOf(fileSize, 65557L).toInt()
+        val tailOffset = fileSize - tailSize.toLong()
+        val tail = readExactBytes(handle, tailOffset, tailSize)
+
+        var eocdPos = -1
+        for (i in (tailSize - 22) downTo 0) {
+            if (readIntLe(tail, i) == SIG_EOCD) {
+                val commentLen = readUShortLe(tail, i + 20)
+                if (i + 22 + commentLen == tailSize) {
+                    eocdPos = i
+                    break
+                }
+                if (eocdPos < 0) eocdPos = i
+            }
+        }
+        if (eocdPos < 0) {
+            throw IllegalArgumentException("Invalid ZIP archive: End of Central Directory record not found")
+        }
+
+        val eocdAbsOffset = tailOffset + eocdPos.toLong()
+        var totalEntries = readUShortLe(tail, eocdPos + 10).toLong()
+        var cdSize = readUIntLe(tail, eocdPos + 12)
+        var cdOffset = readUIntLe(tail, eocdPos + 16)
+
+        if (totalEntries == 0xFFFFL || cdSize == 0xFFFFFFFFL || cdOffset == 0xFFFFFFFFL) {
+            if (eocdAbsOffset < 20L) {
+                throw IllegalArgumentException("Corrupt ZIP64 archive: missing EOCD locator")
+            }
+            val locator = readExactBytes(handle, eocdAbsOffset - 20L, 20)
+            if (readIntLe(locator, 0) != SIG_ZIP64_LOCATOR) {
+                throw IllegalArgumentException("Corrupt ZIP64 archive: invalid EOCD locator signature")
+            }
+            val zip64EocdOffset = readLongLe(locator, 8)
+            val zip64Eocd = readExactBytes(handle, zip64EocdOffset, 56)
+            if (readIntLe(zip64Eocd, 0) != SIG_ZIP64_EOCD) {
+                throw IllegalArgumentException("Corrupt ZIP64 archive: invalid ZIP64 EOCD signature")
+            }
+            totalEntries = readLongLe(zip64Eocd, 32)
+            cdSize = readLongLe(zip64Eocd, 40)
+            cdOffset = readLongLe(zip64Eocd, 48)
+        }
+
+        val entries = ArrayList<CentralDirEntry>(minOf(totalEntries, 131072L).toInt())
+        handle.source(cdOffset).buffer().use { cdSource ->
+            for (idx in 0L until totalEntries) {
+                val sig = cdSource.readIntLe()
+                if (sig != SIG_CENTRAL_DIR_HEADER) {
+                    throw IllegalArgumentException("Invalid Central Directory header signature at index $idx")
+                }
+                cdSource.readShortLe() // version made by
+                cdSource.readShortLe() // version needed
+                cdSource.readShortLe() // flags
+                val method = cdSource.readShortLe().toInt() and 0xFFFF
+                val dosTime = cdSource.readShortLe().toInt() and 0xFFFF
+                val dosDate = cdSource.readShortLe().toInt() and 0xFFFF
+                val crc32 = cdSource.readIntLe()
+                var compSize = cdSource.readIntLe().toLong() and 0xFFFFFFFFL
+                var uncompSize = cdSource.readIntLe().toLong() and 0xFFFFFFFFL
+                val nameLen = cdSource.readShortLe().toInt() and 0xFFFF
+                val extraLen = cdSource.readShortLe().toInt() and 0xFFFF
+                val commentLen = cdSource.readShortLe().toInt() and 0xFFFF
+                cdSource.skip(8L) // diskNumberStart (2) + internalAttrs (2) + externalAttrs (4)
+                var localOffset = cdSource.readIntLe().toLong() and 0xFFFFFFFFL
+
+                val name = cdSource.readUtf8(nameLen.toLong())
+                val extra = if (extraLen > 0) cdSource.readByteArray(extraLen.toLong()) else ByteArray(0)
+                if (commentLen > 0) cdSource.skip(commentLen.toLong())
+
+                if (uncompSize == 0xFFFFFFFFL || compSize == 0xFFFFFFFFL || localOffset == 0xFFFFFFFFL) {
+                    var pos = 0
+                    while (pos + 4 <= extra.size) {
+                        val headerId = readUShortLe(extra, pos)
+                        val dataSize = readUShortLe(extra, pos + 2)
+                        val dataStart = pos + 4
+                        if (dataStart + dataSize > extra.size) break
+                        if (headerId == EXTRA_ID_ZIP64) {
+                            // Conditional order per PKWARE APPNOTE 4.5.3: uncompressed, compressed, localHeaderOffset.
+                            var cursor = dataStart
+                            if (uncompSize == 0xFFFFFFFFL && cursor + 8 <= dataStart + dataSize) {
+                                uncompSize = readLongLe(extra, cursor)
+                                cursor += 8
+                            }
+                            if (compSize == 0xFFFFFFFFL && cursor + 8 <= dataStart + dataSize) {
+                                compSize = readLongLe(extra, cursor)
+                                cursor += 8
+                            }
+                            if (localOffset == 0xFFFFFFFFL && cursor + 8 <= dataStart + dataSize) {
+                                localOffset = readLongLe(extra, cursor)
+                            }
+                            break
+                        }
+                        pos = dataStart + dataSize
+                    }
+                }
+
+                entries.add(
+                    CentralDirEntry(
+                        name = name,
+                        method = method,
+                        dosTime = dosTime,
+                        dosDate = dosDate,
+                        crc32 = crc32,
+                        compressedSize = compSize,
+                        uncompressedSize = uncompSize,
+                        localHeaderOffset = localOffset,
+                        isDirectory = name.endsWith("/")
+                    )
+                )
+            }
+        }
+        return entries
+    }
+
+    private fun streamEntryPayload(
+        handle: FileHandle,
+        entry: CentralDirEntry,
+        onUncompressedChunk: (ByteArray, Int) -> Unit
+    ) {
+        handle.source(entry.localHeaderOffset).buffer().use { src ->
+            val sig = src.readIntLe()
+            if (sig != SIG_LOCAL_FILE_HEADER) {
+                throw IllegalArgumentException("Invalid Local File Header signature for ${entry.name}")
+            }
+            src.skip(22L) // versionNeeded(2) + flags(2) + method(2) + time(2) + date(2) + crc(4) + comp(4) + uncomp(4)
+            val localNameLen = src.readShortLe().toInt() and 0xFFFF
+            val localExtraLen = src.readShortLe().toInt() and 0xFFFF
+            src.skip((localNameLen + localExtraLen).toLong())
+
+            val (actualCrc, actualSize) = when (entry.method) {
+                METHOD_STORED -> {
+                    var remaining = entry.compressedSize
+                    val buf = ByteArray(65536)
+                    var crc = crc32(0uL, null, 0u)
+                    var total = 0L
+                    while (remaining > 0L) {
+                        val toRead = minOf(buf.size.toLong(), remaining).toInt()
+                        val read = src.read(buf, 0, toRead)
+                        if (read <= 0) {
+                            throw IllegalStateException("Unexpected EOF in STORED entry ${entry.name}")
+                        }
+                        crc = updateCrc32(crc, buf, 0, read)
+                        onUncompressedChunk(buf, read)
+                        remaining -= read.toLong()
+                        total += read.toLong()
+                    }
+                    crc.toUInt().toInt() to total
+                }
+                METHOD_DEFLATED -> {
+                    if (entry.compressedSize == 0L && entry.uncompressedSize == 0L) {
+                        0 to 0L
+                    } else {
+                        var remaining = entry.compressedSize
+                        inflateStreamRaw(
+                            readCompressedChunk = { buf ->
+                                if (remaining <= 0L) {
+                                    -1
+                                } else {
+                                    val toRead = minOf(buf.size.toLong(), remaining).toInt()
+                                    val read = src.read(buf, 0, toRead)
+                                    if (read > 0) remaining -= read.toLong()
+                                    read
+                                }
+                            },
+                            onUncompressedChunk = onUncompressedChunk
+                        )
+                    }
+                }
+                else -> throw IllegalStateException("Unsupported ZIP compression method ${entry.method} for ${entry.name}")
+            }
+
+            if (actualSize != entry.uncompressedSize) {
+                throw IllegalStateException(
+                    "Uncompressed size mismatch for ${entry.name}: expected ${entry.uncompressedSize}, got $actualSize"
+                )
+            }
+            if (actualCrc != entry.crc32) {
+                throw IllegalStateException(
+                    "CRC-32 mismatch for ${entry.name}: expected 0x${entry.crc32.toUInt().toString(16)}, got 0x${actualCrc.toUInt().toString(16)}"
+                )
+            }
+        }
+    }
+
+    private fun readExactBytes(handle: FileHandle, offset: Long, byteCount: Int): ByteArray {
+        val out = ByteArray(byteCount)
+        var pos = 0
+        while (pos < byteCount) {
+            val read = handle.read(offset + pos.toLong(), out, pos, byteCount - pos)
+            if (read <= 0) {
+                throw IllegalStateException("Unexpected EOF reading ZIP structure at offset ${offset + pos}")
+            }
+            pos += read
+        }
+        return out
+    }
+
+    private fun readUShortLe(buf: ByteArray, offset: Int): Int =
+        (buf[offset].toInt() and 0xFF) or ((buf[offset + 1].toInt() and 0xFF) shl 8)
+
+    private fun readIntLe(buf: ByteArray, offset: Int): Int =
+        (buf[offset].toInt() and 0xFF) or
+            ((buf[offset + 1].toInt() and 0xFF) shl 8) or
+            ((buf[offset + 2].toInt() and 0xFF) shl 16) or
+            ((buf[offset + 3].toInt() and 0xFF) shl 24)
+
+    private fun readUIntLe(buf: ByteArray, offset: Int): Long =
+        readIntLe(buf, offset).toLong() and 0xFFFFFFFFL
+
+    private fun readLongLe(buf: ByteArray, offset: Int): Long =
+        (readIntLe(buf, offset).toLong() and 0xFFFFFFFFL) or
+            (readIntLe(buf, offset + 4).toLong() shl 32)
+}
 
 private fun millisToDosDateTime(millis: Long): Pair<Int, Int> {
     val effectiveMillis = if (millis > 0L) millis else (NSDate().timeIntervalSince1970 * 1000.0).toLong()
@@ -1217,6 +1835,9 @@ private fun deflateStreamRaw(
                         if (produced > 0) {
                             onCompressedChunk(outBuf, produced)
                             compressedTotal += produced
+                            if (compressedTotal >= 0xFFFFFFFFL) {
+                                throw IllegalStateException("Single compressed ZIP entry >= 4 GB is not supported")
+                            }
                         }
                     } while (strm.avail_out == 0u)
 
@@ -1514,13 +2135,13 @@ Desktop and Android use `com.hierynomus:sshj`, which is a JVM-only library. On i
 - **Test SFTP Connection** (`testConnection`)
 - **Differential Upload & Download Plans** (`calculateUploadPlan`, `calculateDownloadPlan`) comparing local and remote file presence, byte size (`localSize != remoteSize`), and modification timestamps in seconds (`localMtimeSec > remoteMtimeSec` / `remoteMtimeSec > localMtimeSec`)
 - **Selective Batch Upload & Download** (`uploadData`, `downloadData`) with file-by-file progress callbacks, database JSON export/import, and screen-awake protection (`UIApplication.sharedApplication.idleTimerDisabled = true` while transferring, matching Android's `WakeLock` + `FLAG_KEEP_SCREEN_ON`).
-- **Keep file modification times (CRITICAL — BUG-010)**: Desktop and Android use `sshj` `sftp.put(...)` / `sftp.get(...)`, whose default `preserveAttributes = true` copies the modification time to the destination. The upload/download plans compare these times. If iOS does not keep them, every uploaded file gets the server's current time (next download plan: "Newer Timestamp" for every file) and every downloaded file gets the device's current time (next upload plan: every file again). After each upload, the Swift bridge must set the remote file's modification time to the local file's time (`sftp.setAttributes(at:to:)`, available in Citadel 0.12.1). After each download, it must set the local file's `modificationDate` to the remote time.
+- **Keep file modification times without extra round-trips or fatal `SETSTAT` errors (CRITICAL — BUG-010 & BUG-031)**: Desktop and Android use `sshj` `sftp.put(...)` / `sftp.get(...)`, whose default `preserveAttributes = true` copies the modification time to the destination. The upload/download plans compare these times. If iOS does not keep them, every uploaded file gets the server's current time (next download plan: "Newer Timestamp" for every file) and every downloaded file gets the device's current time (next upload plan: every file again). After each upload, the Swift bridge sets the remote file's modification time to the local file's time (`try? await sftp.setAttributes(at:to:)` — non-fatal `try?` so `SSH_FXP_SETSTAT`-restricted NAS/chroot SFTP servers do not abort a 1,500-file upload after the file bytes succeeded, `BUG-031`). For downloads, pass `IosDownloadItem(remotePath, localPath, mtimeSec)` from `listRemoteFiles` into `downloadFiles` so Swift sets the local `modificationDate` (`try? FileManager.default.setAttributes(...)`) directly from `item.mtimeSec` instead of making ~1,500 redundant `sftp.getAttributes(at:)` network round-trips (`BUG-031`).
 - **Fingerprint format (BUG-011)**: `sshj` `SecurityUtils.getFingerprint(key)` returns the **MD5** digest of the SSH public key blob as lowercase hex pairs joined by `:` (for example `3a:9f:...:c1`). iOS must produce the same format so the host-key dialog shows the same value on all platforms and in the SFTP setup guide. Do not use the OpenSSH `SHA256:<base64>` format.
 - **Kotlin/Native ObjC callback interop (CRITICAL — BUG-016)**: In Kotlin/Native 2.4.21 Objective-C export, a nested Kotlin function parameter `(Boolean) -> Unit` inside another function parameter `verifyHostKey: (String, Int, String, (Boolean) -> Unit) -> Unit` exports to Objective-C/Swift with return type `ComposeAppKotlinUnit *` instead of `Void`, causing Swift's `@escaping (KotlinBoolean) -> Void` to fail `IosSftpBridge` protocol conformance (`swiftc` error). Define a small Kotlin interface `IosHostKeyDecision { fun decide(accepted: Boolean) }` and pass `decision: IosHostKeyDecision` instead of a nested closure, launching a non-blocking coroutine (`CoroutineScope(Dispatchers.Main).launch`) to await the Compose host-key dialog.
-- **Citadel 0.12.1 runtime edge cases (BUG-019 & BUG-024)**:
+- **Citadel 0.12.1 runtime edge cases (BUG-019, BUG-024 & BUG-031)**:
   1. Pass `algorithms: .all` in `SSHClient.connect(...)` so RSA host keys (`Insecure.RSA`), `DiffieHellmanGroup14Sha1`/`Sha256`, and `AES128CTR` (common on NAS / home Linux SFTP servers) are enabled alongside Ed25519/ECDSA.
   2. **Blank `remoteDir`**: Use the shared `sftpRemotePath(config.remoteDir, fileName)` and `sftpRemoteListDir(config.remoteDir)` helpers in `commonMain/.../service/SftpService.kt` (added in commit `385276d`, BUG-021) so a blank `remoteDir` resolves to bare `fileName` and `"."` (the SFTP home directory — NOT `"/$fileName"`).
-  3. **10-second SSH handshake timeout during interactive host-key prompt (`promptJob.join()` required — BUG-024)**: Citadel 0.12.1 (`ClientSession.swift:170`) hardcodes `loginTimeout: .seconds(10)` on the SSH handshake channel. If the user takes longer than 10 seconds to read and tap **Accept** on an unfamiliar server's host-key dialog, Citadel closes the channel at `t = 10s` **while `onHostKeyUnverified` is still suspended awaiting user input**. `IosSftpService.withHostKeyRetry` must retain the `Job` of the launched prompt coroutine, `join()` that `Job` inside `catch (firstError: Exception)` so it waits for the user's decision and DB save to finish, and then automatically retry once with the newly approved fingerprint included in `approvedFingerprints` (and read `repository.getSftpApprovedFingerprintsSetting()` — NOT a non-existent `getSftpConfig()` — before the second connection in `uploadData`/`downloadData` so the user is never prompted twice).
+  3. **10-second SSH handshake timeout during interactive host-key prompt (`promptJob.join()` & `promptJob?.cancel()` required — BUG-024 & BUG-031)**: Citadel 0.12.1 (`ClientSession.swift:170`) hardcodes `loginTimeout: .seconds(10)` on the SSH handshake channel. If the user takes longer than 10 seconds to read and tap **Accept** on an unfamiliar server's host-key dialog, Citadel closes the channel at `t = 10s` **while `onHostKeyUnverified` is still suspended awaiting user input**. `IosSftpService.withHostKeyRetry` must retain the `Job` of the launched prompt coroutine, call `promptJob?.cancel()` if the outer coroutine is cancelled (`CancellationException`, `BUG-031`), `join()` that `Job` on non-cancellation errors so it waits for the user's decision and DB save to finish, and then automatically retry once with the newly approved fingerprint included in `approvedFingerprints` (and read `repository.getSftpApprovedFingerprintsSetting()` — NOT a non-existent `getSftpConfig()` — before the second connection in `uploadData`/`downloadData` so the user is never prompted twice).
   4. **Main-thread `getString(...)` & non-blocking progress callbacks (`BUG-024`)**: On iOS, Compose Multiplatform's `getString(...)` (`ResourceEnvironment.ios.kt`) reads `UIScreen.mainScreen.traitCollection()` and `UIScreen.mainScreen.scale` (main-thread UIKit APIs), and `onFileUploaded`/`onFileDownloaded` run on Swift Concurrency's fixed-size cooperative pool (`Task.detached`). Resolve localized status strings and progress templates once on `Dispatchers.Main` (`withContext(Dispatchers.Main)`) and substitute `(index, total)` in memory instead of calling `runBlocking { getString(...) }` ~1,500 times on Swift's cooperative pool.
   5. **Transactional DB import & Coil cache eviction**: `IosSftpService.downloadData` wraps the JSON imports (`importCategorySettings`, `importMakers`, `importToys`) inside `CollectionWriteLock.mutex.withLock { db.transaction { ... } }` (preventing concurrent reset/restore races and batching ~1,567 row inserts into one SQLite transaction) and clears Coil's memory/disk caches when files were downloaded so updated photos appear immediately.
 
@@ -1560,6 +2181,12 @@ data class IosRemoteFileInfo(
     val name: String,
     val isRegularFile: Boolean,
     val size: Long,
+    val mtimeSec: Long
+)
+
+data class IosDownloadItem(
+    val remotePath: String,
+    val localPath: String,
     val mtimeSec: Long
 )
 
@@ -1624,15 +2251,16 @@ interface IosSftpBridge {
     )
 
     /**
-     * Downloads each `(remotePath, localPath)` pair in [filePairs] over a single SFTP session,
-     * invoking [onFileDownloaded] after each file.
+     * Downloads each [IosDownloadItem] in [items] over a single SFTP session, setting the local
+     * modification time from `item.mtimeSec` without extra `STAT` round-trips (BUG-031), and invoking
+     * [onFileDownloaded] after each file.
      */
     fun downloadFiles(
         host: String,
         port: Int,
         username: String,
         password: String,
-        filePairs: List<Pair<String, String>>,
+        items: List<IosDownloadItem>,
         approvedFingerprints: List<String>,
         verifyHostKey: (hostname: String, port: Int, fingerprint: String, decision: IosHostKeyDecision) -> Unit,
         onFileDownloaded: (index: Int, total: Int) -> Unit,
@@ -1708,7 +2336,10 @@ class IosSftpService : SftpService {
         return try {
             block(config, makeCb(config))
         } catch (firstError: Exception) {
-            if (firstError is CancellationException) throw firstError
+            if (firstError is CancellationException) {
+                promptJob?.cancel()
+                throw firstError
+            }
             // Wait if the host-key prompt dialog is still on screen when Citadel's 10s handshake timer fires (BUG-024).
             promptJob?.join()
             val approved = newlyApproved ?: throw firstError
@@ -2049,12 +2680,18 @@ class IosSftpService : SftpService {
             onProgress("Connecting to SFTP server...", 0.1f)
             val remoteFiles = awaitListRemoteFiles(bridge, config, treatMissingDirAsEmpty = false, onHostKeyUnverified)
 
-            val downloadPairs = mutableListOf<Pair<String, String>>()
+            val downloadItems = mutableListOf<IosDownloadItem>()
 
             // 1. JSON files
             remoteFiles.filter { it.isRegularFile && it.name.endsWith(".json", ignoreCase = true) }.forEach { rf ->
                 if (selectedFiles == null || selectedFiles.contains(rf.name)) {
-                    downloadPairs.add(sftpRemotePath(config.remoteDir, rf.name) to localDataPath.div(rf.name).toString())
+                    downloadItems.add(
+                        IosDownloadItem(
+                            remotePath = sftpRemotePath(config.remoteDir, rf.name),
+                            localPath = localDataPath.div(rf.name).toString(),
+                            mtimeSec = rf.mtimeSec
+                        )
+                    )
                 }
             }
 
@@ -2084,7 +2721,13 @@ class IosSftpService : SftpService {
                     }
                 }
                 if (shouldDownload) {
-                    downloadPairs.add(sftpRemotePath(config.remoteDir, fileName) to localFilePath.toString())
+                    downloadItems.add(
+                        IosDownloadItem(
+                            remotePath = sftpRemotePath(config.remoteDir, fileName),
+                            localPath = localFilePath.toString(),
+                            mtimeSec = remoteImg.mtimeSec
+                        )
+                    )
                 }
             }
 
@@ -2093,7 +2736,7 @@ class IosSftpService : SftpService {
                     getString(Res.string.sftp_status_downloading_files_progress, -111111, -222222)
             }
             onProgress(downloadingMsg, 0.3f)
-            if (downloadPairs.isNotEmpty()) {
+            if (downloadItems.isNotEmpty()) {
                 val downloadConfig = config.copy(
                     approvedFingerprints = (config.approvedFingerprints + readApprovedFingerprints(repository)).distinct()
                 )
@@ -2104,7 +2747,7 @@ class IosSftpService : SftpService {
                         port = effectiveConfig.port,
                         username = effectiveConfig.username,
                         password = effectiveConfig.password,
-                        filePairs = downloadPairs,
+                        items = downloadItems,
                         approvedFingerprints = effectiveConfig.approvedFingerprints,
                         verifyHostKey = verifyCb,
                         onFileDownloaded = { index, total ->
@@ -2195,7 +2838,7 @@ Uses **Citadel 0.12.1** + **NIOSSH** (Citadel's fork, `Wellz26/swift-nio-ssh` 0.
 - Algorithms: passes `algorithms: .all` to `SSHClient.connect(...)` so servers using RSA host keys or older DH group key exchange work out of the box (BUG-019).
 - Blank `remoteDir`: `listRemoteFiles` normalizes an empty/whitespace `remoteDir` to `"."` before calling `sftp.listDirectory(atPath:)` (BUG-019).
 - Recursive remote directory creation (`mkdirs`): splits `remoteDir` by `/` and creates any missing path segments before uploading.
-- File upload writes each file in 32 KB chunks with `file.write(chunk, at: offset)` (the file is read with `FileHandle`, not loaded into memory), then sets the remote modification time to the local one (BUG-010). File download uses `readAll()` (photos are small; acceptable), writes the file atomically, then sets the local modification time to the remote one.
+- File upload writes each file in 32 KB chunks with `file.write(chunk, at: offset)` (the file is read with `FileHandle`, not loaded into memory), then sets the remote modification time to the local one via non-fatal `try? await sftp.setAttributes(...)` so `SSH_FXP_SETSTAT`-restricted servers never fail the transfer (BUG-010 & BUG-031). File download uses `readAll()` (photos are small; acceptable), writes the file atomically, then sets the local modification time from `item.mtimeSec` (`try? FileManager.default.setAttributes(...)`) with zero extra `STAT` round-trips (BUG-031).
 - Swift language mode: the project uses `SWIFT_VERSION: "5.0"` (Section 6.9.1). In Swift 6 mode, `Task.detached` and Citadel's `@Sendable` `withSFTP` closure would reject the captured Kotlin objects and closures with strict concurrency errors.
 
 #### 6.7.3 `InfoScreen.kt` Platform Filter on iOS
@@ -2384,30 +3027,32 @@ private fun initializeApp(): com.gepetto.toydb.database.ToyDatabase {
 
 ### 6.9 Step 8: `iosApp` Xcode Project Wrapper (XcodeGen + Citadel SFTP Package)
 
-Create the `iosApp/` directory at `~/valdetaro/ToyCollection/iosApp/` with the exact structure proven in FunHouse, plus the Swift `Citadel` SFTP bridge (`IosSftpBridgeImpl.swift`):
+Create the `iosApp/` directory at `~/valdetaro/ToyCollection/iosApp/` (and the physical-device helper script `~/valdetaro/ToyCollection/run-on-device.sh`, Section 6.9.8) with the exact structure proven in FunHouse, plus the Swift `Citadel` SFTP bridge (`IosSftpBridgeImpl.swift`):
 
 ```
-ToyCollection/iosApp/
-├── project.yml
-├── Configuration/
-│   ├── Base.xcconfig              (committed)
-│   └── Local.xcconfig             (NOT committed — Team ID; in .gitignore)
+ToyCollection/
+├── run-on-device.sh                   (chmod +x — builds, installs & launches on attached iPhone; Section 6.9.8)
 └── iosApp/
-    ├── iOSApp.swift
-    ├── IosSftpBridgeImpl.swift    (Full SFTP client implementation via Citadel + SwiftNIO)
-    ├── Info.plist                 (generated/updated by XcodeGen from project.yml)
-    ├── PrivacyInfo.xcprivacy
-    ├── Assets.xcassets/
-    │   ├── Contents.json
-    │   └── AppIcon.appiconset/
-    │       ├── Contents.json
-    │       └── AppIcon-1024.png   (1024x1024 PNG, opaque, no alpha channel)
-    ├── en.lproj/InfoPlist.strings
-    ├── de.lproj/InfoPlist.strings
-    ├── es.lproj/InfoPlist.strings
-    ├── fr.lproj/InfoPlist.strings
-    ├── it.lproj/InfoPlist.strings
-    └── pt.lproj/InfoPlist.strings
+    ├── project.yml
+    ├── Configuration/
+    │   ├── Base.xcconfig              (committed)
+    │   └── Local.xcconfig             (NOT committed — Team ID; in .gitignore)
+    └── iosApp/
+        ├── iOSApp.swift
+        ├── IosSftpBridgeImpl.swift    (Full SFTP client implementation via Citadel + SwiftNIO)
+        ├── Info.plist                 (generated/updated by XcodeGen from project.yml)
+        ├── PrivacyInfo.xcprivacy
+        ├── Assets.xcassets/
+        │   ├── Contents.json
+        │   └── AppIcon.appiconset/
+        │       ├── Contents.json
+        │       └── AppIcon-1024.png   (1024x1024 PNG, opaque, no alpha channel)
+        ├── en.lproj/InfoPlist.strings
+        ├── de.lproj/InfoPlist.strings
+        ├── es.lproj/InfoPlist.strings
+        ├── fr.lproj/InfoPlist.strings
+        ├── it.lproj/InfoPlist.strings
+        └── pt.lproj/InfoPlist.strings
 ```
 
 #### 6.9.1 `ToyCollection/iosApp/project.yml`
@@ -2417,7 +3062,7 @@ Declares the `Citadel` Swift Package (`https://github.com/orlandos-nl/Citadel.gi
 - `SWIFT_VERSION: "5.0"` — avoids Swift 6 strict-concurrency errors in `IosSftpBridgeImpl.swift` (Section 6.7.2).
 - `NSAppTransportSecurity` — sets `NSAllowsArbitraryLoads: true` (owner decision OD-3 = `(C)`, Section 4.2 item 6 & Section 4.3). Do **not** add `NSAllowsLocalNetworking` alongside `NSAllowsArbitraryLoads: true` or iOS will ignore `NSAllowsArbitraryLoads`.
 - `OTHER_LDFLAGS` has only `-framework composeApp` (as in FunHouse). The dynamic `composeApp` framework already links `libsqlite3` and `libz`.
-- **Native-architecture `JAVA_HOME` in `preBuildScripts` (CRITICAL — BUG-017)**: On Apple Silicon Macs with an Intel (`x86_64`) JDK 21 installed in `/Library/Java/JavaVirtualMachines` (such as Rosetta `zulu-21.jdk`), bare `/usr/libexec/java_home -v 21` returns the `x86_64` JDK, which crashes Kotlin/Native `cinterop` (`:composeApp:cinteropSqlite3IosSimulatorArm64`) with `UnsatisfiedLinkError: libkotlinxcinteropjvmcallbacks.dylib ... (have 'arm64', need 'x86_64')`. The `pick_jdk21` helper below matches both `uname -m` (`arm64`) and major version `21` across `/usr/libexec/java_home -a "$HOST_ARCH" -v 21`, `~/.gradle/jdks/`, and `/Library/Java/JavaVirtualMachines/`. If none is found, it uses Android Studio's JBR (the same JDK as the terminal, Section 2.3) when its architecture matches, and prints a warning in the Xcode build log. If no JDK with the right architecture exists, the script stops with an error message instead of starting Gradle with a JDK that crashes `cinterop`.
+- **Native-architecture `JAVA_HOME` in `preBuildScripts` (CRITICAL — BUG-017, BUG-025 & BUG-029)**: On Apple Silicon Macs with an Intel (`x86_64`) JDK 21 installed in `/Library/Java/JavaVirtualMachines` (such as Rosetta `zulu-21.jdk`), bare `/usr/libexec/java_home -v 21` returns the `x86_64` JDK, which crashes Kotlin/Native `cinterop` (`:composeApp:cinteropSqlite3IosSimulatorArm64`) with `UnsatisfiedLinkError: libkotlinxcinteropjvmcallbacks.dylib ... (have 'arm64', need 'x86_64')`. The `pick_jdk21` helper below scans `~/.gradle/jdks` and `/Library/Java/JavaVirtualMachines` via `find ... -maxdepth 5` (avoiding unmatched shell globs in `zsh` or `/bin/sh` and preferring JetBrains Runtime 21 first so it matches `gradle-daemon-jvm.properties` `toolchainVendor=JETBRAINS` — `BUG-029`), then `/usr/libexec/java_home -a "$HOST_ARCH" -v 21`, verifying both `uname -m` (`arm64`) and `'version "21\.'` (`BUG-025`). If none is found, it uses Android Studio's JBR (the same JDK as the terminal, Section 2.3) when its architecture matches, and prints a warning in the Xcode build log. If no JDK with the right architecture exists, the script stops with an error message instead of starting Gradle with a JDK that crashes `cinterop`.
 ```yaml
 # XcodeGen spec for the Toy Collection iOS app. Generate the project with `xcodegen` in this folder.
 # The generated iosApp.xcodeproj is not committed. See .agents/IOS_PORT_PLAN.md section 6.9.
@@ -2491,16 +3136,26 @@ targets:
           # JDK 21 explicitly so Kotlin/Native cinterop never hits an x86_64/arm64 JNI mismatch (BUG-017).
           HOST_ARCH="$(uname -m)"
           pick_jdk21() {
-            local candidate
+            local candidate list old_ifs
+            list="$(find "$HOME/.gradle/jdks" /Library/Java/JavaVirtualMachines -maxdepth 5 -type d -name Home 2>/dev/null || true)"
+            old_ifs="$IFS"
+            IFS="$(printf '\n\b')"
+            for pattern in "*jetbrains*21*" "*jbr*21*" "*21*"; do
+              for candidate in $list; do
+                case "$candidate" in
+                  $pattern)
+                    if [ -x "$candidate/bin/java" ] && file "$candidate/bin/java" | grep -q "$HOST_ARCH" && "$candidate/bin/java" -version 2>&1 | grep -q 'version "21\.'; then
+                      IFS="$old_ifs"; echo "$candidate"; return 0
+                    fi
+                    ;;
+                esac
+              done
+            done
+            IFS="$old_ifs"
             candidate="$(/usr/libexec/java_home -a "$HOST_ARCH" -v 21 2>/dev/null || true)"
             if [ -n "$candidate" ] && [ -x "$candidate/bin/java" ] && file "$candidate/bin/java" | grep -q "$HOST_ARCH" && "$candidate/bin/java" -version 2>&1 | grep -q 'version "21\.'; then
               echo "$candidate"; return 0
             fi
-            for candidate in "$HOME"/.gradle/jdks/*21*/*/Contents/Home "$HOME"/.gradle/jdks/*21*/Contents/Home /Library/Java/JavaVirtualMachines/*21*/Contents/Home; do
-              if [ -x "$candidate/bin/java" ] && file "$candidate/bin/java" | grep -q "$HOST_ARCH" && "$candidate/bin/java" -version 2>&1 | grep -q 'version "21\.'; then
-                echo "$candidate"; return 0
-              fi
-            done
             # Same JDK as the terminal on the owner's Mac (JBR 25, Section 2.3). Warn, because it is not JDK 21.
             candidate="/Applications/Android Studio.app/Contents/jbr/Contents/Home"
             if [ -x "$candidate/bin/java" ] && file "$candidate/bin/java" | grep -q "$HOST_ARCH"; then
@@ -2814,9 +3469,10 @@ final class IosSftpBridgeImpl: NSObject, IosSftpBridge {
                             }
                         }
                         // Keep the local modification time on the server, like sshj put() (BUG-010).
-                        let values = try localURL.resourceValues(forKeys: [.contentModificationDateKey])
-                        if let mtime = values.contentModificationDate {
-                            try await sftp.setAttributes(
+                        // Use non-fatal try? so SSH_FXP_SETSTAT-restricted servers do not fail batch uploads (BUG-031).
+                        if let values = try? localURL.resourceValues(forKeys: [.contentModificationDateKey]),
+                           let mtime = values.contentModificationDate {
+                            try? await sftp.setAttributes(
                                 at: remotePath,
                                 to: SFTPFileAttributes(
                                     accessModificationTime: .init(accessTime: mtime, modificationTime: mtime)
@@ -2838,7 +3494,7 @@ final class IosSftpBridgeImpl: NSObject, IosSftpBridge {
         port: Int32,
         username: String,
         password: String,
-        filePairs: [KotlinPair<NSString, NSString>],
+        items: [IosDownloadItem],
         approvedFingerprints: [String],
         verifyHostKey: @escaping (String, KotlinInt, String, any IosHostKeyDecision) -> Void,
         onFileDownloaded: @escaping (KotlinInt, KotlinInt) -> Void,
@@ -2854,10 +3510,10 @@ final class IosSftpBridgeImpl: NSObject, IosSftpBridge {
                     approvedFingerprints: approvedFingerprints,
                     verifyHostKey: verifyHostKey
                 ) { sftp in
-                    let total = Int32(filePairs.count)
-                    for (idx, pair) in filePairs.enumerated() {
-                        let remotePath = (pair.first as String?) ?? ""
-                        let localPath = (pair.second as String?) ?? ""
+                    let total = Int32(items.count)
+                    for (idx, item) in items.enumerated() {
+                        let remotePath = item.remotePath
+                        let localPath = item.localPath
                         let buffer = try await sftp.withFile(
                             filePath: remotePath,
                             flags: [.read]
@@ -2866,10 +3522,11 @@ final class IosSftpBridgeImpl: NSObject, IosSftpBridge {
                         }
                         let data = Data(buffer.readableBytesView)
                         try data.write(to: URL(fileURLWithPath: localPath), options: .atomic)
-                        // Keep the remote modification time locally, like sshj get() (BUG-010).
-                        let attrs = try await sftp.getAttributes(at: remotePath)
-                        if let mtime = attrs.accessModificationTime?.modificationTime {
-                            try FileManager.default.setAttributes(
+                        // Set local modification time directly from item.mtimeSec (already listed via listRemoteFiles)
+                        // without ~1,500 redundant sftp.getAttributes(at:) round-trips (BUG-010 & BUG-031).
+                        if item.mtimeSec > 0 {
+                            let mtime = Date(timeIntervalSince1970: TimeInterval(item.mtimeSec))
+                            try? FileManager.default.setAttributes(
                                 [.modificationDate: mtime],
                                 ofItemAtPath: localPath
                             )
@@ -2969,6 +3626,96 @@ Generate `iosApp/iosApp/Assets.xcassets/AppIcon.appiconset/AppIcon-1024.png` fro
 ```
 Keep the English values in `project.yml` (`info.properties`) the same as `en.lproj/InfoPlist.strings`.
 
+#### 6.9.8 `ToyCollection/run-on-device.sh` (`chmod +x`)
+Modeled directly on `FunHouse/run-on-device.sh` (commit `330d402`). Auto-detects the first connected physical iPhone's UDID via `xcrun devicectl list devices` (passing `-destination "id=$DEVICE"` so Xcode never collides with duplicate device names), regenerates `iosApp.xcodeproj` via `xcodegen` if `project.yml` changed, prints live timestamped Gradle + Xcode progress while warning about the **10–20 minute** silent Kotlin/Native cache build on first link, reads `TOYDB_BUNDLE_ID` from `Configuration/Local.xcconfig` then `Configuration/Base.xcconfig`, and installs + launches the app on the iPhone:
+
+```bash
+#!/usr/bin/env bash
+# Builds Toy Collection (Debug), installs it on an attached iPhone and launches it.
+# Usage: ./run-on-device.sh [device-udid]
+# Without a UDID it uses the first connected physical device.
+set -euo pipefail
+
+cd "$(dirname "$0")/iosApp"
+
+read_bundle_id() {
+  local f val
+  for f in Configuration/Local.xcconfig Configuration/Base.xcconfig; do
+    if [[ -f "$f" ]]; then
+      val=$(awk -F '=' '/^[[:space:]]*TOYDB_BUNDLE_ID[[:space:]]*=/ {
+        sub(/[[:space:]]*\/\/.*$/, "", $2)
+        gsub(/^[[:space:]]+|[[:space:]]+$/, "", $2)
+        print $2
+      }' "$f" | tail -n 1)
+      if [[ -n "$val" ]]; then
+        echo "$val"
+        return 0
+      fi
+    fi
+  done
+  echo "com.gepetto.slotcarscollection"
+}
+
+BUNDLE_ID="$(read_bundle_id)"
+APP="build/dd/Build/Products/Debug-iphoneos/iosApp.app"
+
+DEVICE="${1:-}"
+if [[ -z "$DEVICE" ]]; then
+  DEVICE=$(xcrun devicectl list devices 2>/dev/null \
+    | awk '/connected/ && /physical/ { for (i = 1; i <= NF; i++) if ($i == "(UDID)") { print $(i-1); exit } }')
+fi
+if [[ -z "$DEVICE" ]]; then
+  echo "No connected iPhone found. Plug it in, unlock it, or pass its UDID." >&2
+  exit 1
+fi
+echo "Device: $DEVICE (bundle: $BUNDLE_ID)"
+
+# project.yml changed since the Xcode project was generated: generate it again.
+if [[ ! -d iosApp.xcodeproj || project.yml -nt iosApp.xcodeproj/project.pbxproj ]]; then
+  echo "Generating the Xcode project (xcodegen)..."
+  xcodegen --quiet
+fi
+
+mkdir -p build
+LOG="build/device-build.log"
+echo "Building (full log: $PWD/$LOG)."
+echo "The first build for a device, or after a dependency upgrade, builds the Kotlin library caches:"
+echo "the :composeApp link step can then take 10-20 minutes without printing anything."
+START=$SECONDS
+
+progress() {
+  local line t step last=""
+  while IFS= read -r line; do
+    t=$(printf '[%2d:%02d]' $(( (SECONDS - START) / 60 )) $(( (SECONDS - START) % 60 )))
+    case "$line" in
+      "> Task "*UP-TO-DATE*|"> Task "*NO-SOURCE*|"> Task "*SKIPPED*|"> Task "*FROM-CACHE*) ;;
+      "> Task "*) echo "$t  Kotlin ${line#> Task }" ;;
+      SwiftCompile\ *|Ld\ *|CodeSign\ *|ProcessInfoPlistFile\ *|CopySwiftLibs\ *|PhaseScriptExecution\ *|CompileAssetCatalog\ *)
+        line=${line%% (in target*}
+        step="${line%% *} $(basename "${line##* }")"
+        [[ "$step" != "$last" ]] && echo "$t  Xcode  $step"
+        last=$step ;;
+      *error:*|"** BUILD"*) echo "$t  $line" ;;
+    esac
+  done
+}
+
+if ! xcodebuild -project iosApp.xcodeproj -scheme iosApp -configuration Debug \
+  -destination "id=$DEVICE" -derivedDataPath build/dd \
+  -allowProvisioningUpdates -allowProvisioningDeviceRegistration build 2>&1 \
+  | tee "$LOG" | progress; then
+  echo "Build failed after $(( (SECONDS - START) / 60 )) min. Full log: $PWD/$LOG" >&2
+  exit 1
+fi
+echo "Build succeeded in $(( (SECONDS - START) / 60 )) min $(( (SECONDS - START) % 60 )) s."
+
+echo "Installing..."
+xcrun devicectl device install app --device "$DEVICE" "$APP"
+
+echo "Launching..."
+xcrun devicectl device process launch --device "$DEVICE" "$BUNDLE_ID"
+```
+
 ---
 
 ### 6.10 Step 9: iOS Unit Tests (`composeApp/src/iosTest/`)
@@ -2977,7 +3724,7 @@ Keep the English values in `project.yml` (`info.properties`) the same as `en.lpr
 1. **`IosToyDatabaseTest`** (`iosTest/kotlin/com/gepetto/toydb/database/`):
    - Create a database in `NSTemporaryDirectory()`; check that `checkUpgrade` sets `PRAGMA user_version` to `DATABASE_VERSION`.
    - Insert and query `null`, `Int`, `Long`, `Double`, `Boolean` and `String` (including non-ASCII text such as `"Märklin – 1:87"`); check `getString`, `getInt`, `getDouble`, and case-insensitive column names (`SELECT COUNT(*)`, `SELECT MAX(ref_num)`).
-   - `transaction { }` commits on success and rolls back when the block throws.
+   - `transaction { }` commits on success and rolls back when the block throws, **and nested `db.transaction { db.transaction { ... } }` commits on inner success and rolls back the inner `SAVEPOINT` when the inner block throws without aborting the outer transaction (`BUG-032`)**.
    - Concurrent access: run 4 coroutines on `Dispatchers.Default` that each write and read 100 rows; no exception, and the final row count is correct.
    - Delete the database files in `finally`.
 2. **`BackupArchiveIosTest`** (`iosTest/kotlin/com/gepetto/toydb/platform/`):
@@ -2994,12 +3741,13 @@ Keep the English values in `project.yml` (`info.properties`) the same as `en.lpr
 Execute these phases in strict sequential order. Tick each checkbox (`- [x]`) as soon as it is implemented and verified.
 
 ### Phase 0: Shared Libraries (`GepettoLabs`) Verification [COMPLETED]
-- [x] 0.1: Verify that `ToyCollection/gradle/libs.versions.toml` pins `circum = 2.1.2`, `gclog = 0.1.2`, `gepetto-utils = 2.1.3`, `gcadslib = 0.4.2`, which all have `iosArm64` and `iosSimulatorArm64` artifacts on Maven Central (Verified 2026-11-30).
-- [x] 0.2: Verify that `ToyCollection/composeApp/build.gradle.kts` declares all four libraries in `commonMain.dependencies`, avoiding transitive resolution failure on `circum 2.1.1` / `gclog 0.1.1` (Verified 2026-11-30).
-- [ ] 0.3 (Optional, shared with FunHouse Step 0.7): When `GepettoLabs` libraries are next republished (`gepetto-utils 2.1.4`, `gcadslib 0.4.3`), also copy the Skia `textAsBitmap` implementation into `gepetto-utils/src/iosMain/kotlin/club/gepetto/composeutils/Actuals.ios.kt`, and add `.systemBarsPadding().displayCutoutPadding()` to `GcFullImageCarousel` (`GcImage.kt`) so the top-right `✕` close button clears the iOS status bar / Dynamic Island.
+- [x] 0.1: Verify that `ToyCollection/gradle/libs.versions.toml` pins `circum = 2.1.2`, `gclog = 0.1.2`, `gepetto-utils = 2.1.4`, `gcadslib = 0.4.5` (and `uiToolingPreview = 1.13.1`, `uiToolingVersion = 1.13.1`), which all have `iosArm64` and `iosSimulatorArm64` artifacts on Maven Central and resolve the `Gepetto Utils` space-in-`unique_name` `IrLinkageError` (`BUG-028`, Verified 2026-12-03).
+- [x] 0.2: Verify that `ToyCollection/composeApp/build.gradle.kts` declares all four libraries in `commonMain.dependencies`, avoiding transitive resolution failure on `circum 2.1.1` / `gclog 0.1.1` (Verified 2026-12-03 against `gepetto-utils 2.1.4` and `gcadslib 0.4.5` `.module` metadata).
+- [ ] 0.3 (Optional, shared with FunHouse Step 0.7): When `GepettoLabs` libraries are next republished (`gepetto-utils 2.1.5+`, `gcadslib 0.4.6+`), also copy the Skia `textAsBitmap` implementation into `gepetto-utils/src/iosMain/kotlin/club/gepetto/composeutils/Actuals.ios.kt`, and add `.systemBarsPadding().displayCutoutPadding()` to `GcFullImageCarousel` (`GcImage.kt`) so the top-right `✕` close button clears the iOS status bar / Dynamic Island.
 
 ### Phase 1: Gradle Configuration, SQLite C-Interop & Core Platform Actuals
-- [ ] 1.1: Add `ktor-client-darwin` to `ToyCollection/gradle/libs.versions.toml` (Section 6.2.1; already transitive through `gepetto-utils`, declared only for version alignment).
+- [ ] 1.0: Add `id("org.gradle.toolchains.foojay-resolver-convention") version "1.0.0"` to `ToyCollection/settings.gradle.kts` and update `ToyCollection/gradle/gradle-daemon-jvm.properties` with `toolchainVendor=JETBRAINS` + arm64/macOS download URLs so Gradle never falls back to an `x86_64` Rosetta JDK 21 on Apple Silicon (Section 6.2.0, `BUG-029`).
+- [ ] 1.1: Add `ktor-client-darwin` to `ToyCollection/gradle/libs.versions.toml` while **preserving** the existing unstaged bumps (`gepettoUtilsVersion = "2.1.4"`, `gepettoAdsLib = "0.4.5"`, `uiToolingPreview = "1.13.1"`, `uiToolingVersion = "1.13.1"`) (Section 6.2.1; `ktor-client-darwin` is already transitive through `gepetto-utils`, declared only for version alignment).
 - [ ] 1.2: Create `ToyCollection/composeApp/src/nativeInterop/cinterop/sqlite3.def` (Section 6.3.1).
 - [ ] 1.3: Update `ToyCollection/composeApp/build.gradle.kts` using the **single** iOS block in Section 6.2.2:
   - Add `iosVersionCode` to `generateCommonConfig`.
@@ -3017,7 +3765,7 @@ Execute these phases in strict sequential order. Tick each checkbox (`- [x]`) as
   - `service/ImportExportServiceIos.kt`: `getCurrentDateString`.
   - `ui/PlatformScrollbar.ios.kt`: `PlatformScrollbar`, `PlatformGridScrollbar`.
   - Gate: `./gradlew :composeApp:compileKotlinIosSimulatorArm64` passes. **From here on, every step in Phases 1 and 2 ends with this gate** (replace the placeholder, compile iOS, then go on). Search for leftover placeholders before Step 2.6: `grep -rn 'iOS: Step' composeApp/src/iosMain` must find nothing.
-- [ ] 1.4: Implement `IosDatabase.ios.kt` (`IosToyDatabase` and `IosSqlCursor`, including `import cnames.structs.sqlite3` and `import cnames.structs.sqlite3_stmt` — BUG-015) in `composeApp/src/iosMain/kotlin/com/gepetto/toydb/database/` (Section 6.3.2).
+- [ ] 1.4: Implement `IosDatabase.ios.kt` (`IosToyDatabase` and `IosSqlCursor`, including `import cnames.structs.sqlite3` and `import cnames.structs.sqlite3_stmt` — BUG-015, plus `transactionDepth` `SAVEPOINT` support for nested `transaction { }` calls under `NSRecursiveLock` — `BUG-032`) in `composeApp/src/iosMain/kotlin/com/gepetto/toydb/database/` (Section 6.3.2).
 - [ ] 1.5: Implement `PlatformHostHelper.ios.kt`, `SettingsStorage.ios.kt`, `LocaleHelper.ios.kt` (device language from `NSGlobalDomain`, BUG-008), and `StoragePermission.ios.kt` in `composeApp/src/iosMain/kotlin/com/gepetto/toydb/platform/` (Section 6.4).
 - [ ] 1.6: Update `ToyCollectionAnalytics.kt` so `"iOS"` resolves to `"toy_collection_mobile_new_installation"` and `"toy_collection_mobile_home_impression"`, and add `"iOS"` assertions in `ToyCollectionAnalyticsTest.kt` (Section 6.4.1).
 - [ ] 1.7: Implement `PlatformSupport.ios.kt`, `ImageResolver.ios.kt` (same file lookup as Android, no folder listing — BUG-022; `rememberUpdatedState(onImagePicked)`; photo picker checks `public.png`, `public.jpeg` for HEIC, `com.compuserve.gif`, and `UIImageJPEGRepresentation` fallback, writing to `NSTemporaryDirectory()` — BUG-009 & BUG-018), and `KeepScreenOn.ios.kt` in `composeApp/src/iosMain/kotlin/com/gepetto/toydb/utils/` (Section 6.5).
@@ -3026,9 +3774,9 @@ Execute these phases in strict sequential order. Tick each checkbox (`- [x]`) as
 - [ ] 1.10: Fix untyped `%1` placeholder in `<string name="danger_zone_failed">` -> `%1$s` across all 6 `composeResources/values*/strings.xml` files (`values`, `values-de`, `values-es`, `values-fr`, `values-it`, `values-pt`, line 364 — workspace Rule 6, BUG-027).
 
 ### Phase 2: Streaming ZIP Backup/Restore, Full SFTP Service & iOS Entry Point
-- [ ] 2.1: Implement `BackupArchive.ios.kt` with the **fixed design** in Section 6.6.1 (DEFLATE + flag `0x0808` + data descriptors, ZIP64 with `versionNeededToExtract = 45` and conditional `0x0001` extra fields when needed, reader takes sizes from the Central Directory, `deflateStreamRaw` & `inflateStreamRaw` with `platform.zlib` 0-byte `addressOf(0)` guard, 64-bit `uLong` `crc32`, little-endian Okio methods, `NSCalendar` MS-DOS timestamps — BUG-020) in `composeApp/src/iosMain/kotlin/com/gepetto/toydb/platform/`.
+- [ ] 2.1: Implement `BackupArchive.ios.kt` using the complete reference implementation in Section 6.6.1 (DEFLATE + flag `0x0808` + 16-byte data descriptors with Local File Header `versionNeededToExtract = 20` — `BUG-030`, Central Directory / EOCD ZIP64 with `versionNeededToExtract = 45` and conditional `0x0001` extra fields when needed, reader taking sizes from the Central Directory and bounding `readCompressedChunk` to `entry.compressedSize`, `FileSystem.SYSTEM.createDirectories(targetDir)` in `extractPhotos`, non-`suspend` `dispatch_async(dispatch_get_main_queue())` `idleTimerDisabled`, explicit `kotlinx.cinterop` imports avoiding `ByteVar` ambiguity, 0-byte `addressOf(0)` guard, 64-bit `uLong` `crc32`, little-endian Okio methods, `NSCalendar` MS-DOS timestamps — BUG-020 & BUG-030) in `composeApp/src/iosMain/kotlin/com/gepetto/toydb/platform/`.
 - [ ] 2.2: Implement `BackupFileHelper.ios.kt` (native `UIDocumentPickerViewController` export and open flows, parent directory creation for `NSTemporaryDirectory()/backup` and `NSCachesDirectory`, `UIAdaptivePresentationControllerDelegateProtocol` iPad sheet swipe-dismissal handling — BUG-026, UIKit calls on `Dispatchers.Main`, `idleTimerDisabled = true` while streaming large archives, move — not copy — the opened file, KDoc note about the `write`-before-destination difference) in `composeApp/src/iosMain/kotlin/com/gepetto/toydb/platform/` (Section 6.6.2).
-- [ ] 2.3: Implement `ImportExportServiceIos.kt` (`getCurrentDateString()`) and `IosSftpService.kt` (`isSupported = true`, `IosHostKeyDecision` + `IosSftpBridge` — BUG-016, `registerIosSftpBridge`, shared `sftpRemotePath`/`sftpRemoteListDir` from `SftpService.kt`, `readApprovedFingerprints(repository)`, `withHostKeyRetry` joining `promptJob` for >10s host-key prompts & rethrowing `CancellationException`, main-thread `getString` template resolution without `runBlocking` — BUG-019 & BUG-024, transactional DB import under `CollectionWriteLock` + Coil cache eviction, and batch transfer with `idleTimerDisabled`) in `composeApp/src/iosMain/kotlin/com/gepetto/toydb/service/` (Section 6.7.1 & 6.7.2).
+- [ ] 2.3: Implement `ImportExportServiceIos.kt` (`getCurrentDateString()`) and `IosSftpService.kt` (`isSupported = true`, `IosHostKeyDecision` + `IosDownloadItem` + `IosSftpBridge` — BUG-016 & BUG-031, `registerIosSftpBridge`, shared `sftpRemotePath`/`sftpRemoteListDir` from `SftpService.kt`, `readApprovedFingerprints(repository)`, `withHostKeyRetry` joining `promptJob` for >10s host-key prompts & calling `promptJob?.cancel()` on `CancellationException` — BUG-024 & BUG-031, main-thread `getString` template resolution without `runBlocking` — BUG-019 & BUG-024, transactional DB import under `CollectionWriteLock` + Coil cache eviction, and batch transfer with `idleTimerDisabled`) in `composeApp/src/iosMain/kotlin/com/gepetto/toydb/service/` (Section 6.7.1 & 6.7.2).
 - [ ] 2.4: Implement `PlatformScrollbar.ios.kt` in `composeApp/src/iosMain/kotlin/com/gepetto/toydb/ui/` (Section 6.7.4).
 - [ ] 2.5: Implement `composeApp/src/iosMain/kotlin/Main.kt` (`package com.gepetto.toydb`, `MainViewController()`) with the one-time setup guard (FunHouse BUG-009), `.addLastModifiedToFileCacheKey(true)` on `ImageLoader.Builder`, `default_toydb.db` unpack, `GcAppInfo` setup, and sandbox `dataPath` re-binding on every launch (BUG-003, Section 6.8).
 - [ ] 2.6: Write the iOS unit tests in Section 6.10 (`IosToyDatabaseTest`, `BackupArchiveIosTest` including the JVM-written fixture), then run the iOS compilation & unit tests gate:
@@ -3045,9 +3793,9 @@ Execute these phases in strict sequential order. Tick each checkbox (`- [x]`) as
 
 ### Phase 3: `iosApp` Xcode Wrapper, Citadel SFTP Swift Bridge & Framework Linking
 - [x] 3.0: Owner decisions recorded in Section 4.3 (2026-11-30): OD-1 = `Toy Collection`; OD-2 = (B) `Library/Application Support/`, `data/` excluded from iCloud backup (Section 6.8); OD-3 = (C) allow `http://` everywhere via `NSAllowsArbitraryLoads: true` (without `NSAllowsLocalNetworking`, Section 6.9.1).
-- [ ] 3.1: Create `ToyCollection/iosApp/project.yml` (iOS 17.0, Citadel `exactVersion: 0.12.1`, `SWIFT_VERSION: "5.0"`, `NSAllowsArbitraryLoads: true` without `NSAllowsLocalNetworking` — BUG-023, native-architecture + `'version "21\.'` `pick_jdk21` in `preBuildScripts` — BUG-017 & BUG-025), `Configuration/Base.xcconfig`, `iosApp/iOSApp.swift`, `iosApp/IosSftpBridgeImpl.swift` (Citadel SSH/SFTP bridge with `HostKeyDecisionBox` — BUG-016, `algorithms: .all`, blank `remoteDir` normalization, `S_IFMT == 0x8000` regular-file check — BUG-019, MD5 fingerprints — BUG-011, and modification-time preservation — BUG-010), `iosApp/PrivacyInfo.xcprivacy`, localized `iosApp/<lang>.lproj/InfoPlist.strings` (Section 6.9.7), and `Assets.xcassets/AppIcon.appiconset/` (`Contents.json` + lossless Pillow `AppIcon-1024.png`: square, opaque, no alpha, **not** pre-rounded — Section 6.9.6) (Section 6.9).
+- [ ] 3.1: Create `ToyCollection/iosApp/project.yml` (iOS 17.0, Citadel `exactVersion: 0.12.1`, `SWIFT_VERSION: "5.0"`, `NSAllowsArbitraryLoads: true` without `NSAllowsLocalNetworking` — BUG-023, `find`-based JetBrains-preferred native-architecture + `'version "21\.'` `pick_jdk21` in `preBuildScripts` — BUG-017, BUG-025 & BUG-029), `Configuration/Base.xcconfig`, `iosApp/iOSApp.swift`, `iosApp/IosSftpBridgeImpl.swift` (Citadel SSH/SFTP bridge with `HostKeyDecisionBox` — BUG-016, `algorithms: .all`, blank `remoteDir` normalization, `S_IFMT == 0x8000` regular-file check — BUG-019, MD5 fingerprints — BUG-011, and non-fatal `try?` modification-time preservation + `IosDownloadItem` `mtimeSec` without extra `STAT` round-trips — BUG-010 & BUG-031), `iosApp/PrivacyInfo.xcprivacy`, localized `iosApp/<lang>.lproj/InfoPlist.strings` (Section 6.9.7), `Assets.xcassets/AppIcon.appiconset/` (`Contents.json` + lossless Pillow `AppIcon-1024.png`: square, opaque, no alpha, **not** pre-rounded — Section 6.9.6), and `ToyCollection/run-on-device.sh` (`chmod +x`, Section 6.9.8) (Section 6.9).
 - [ ] 3.2: Add `iosApp/iosApp.xcodeproj/`, `xcuserdata/`, and `iosApp/Configuration/Local.xcconfig` to `ToyCollection/.gitignore` (Rule 10). `iosApp/build/` (the `xcodebuild -derivedDataPath build` output, including Swift package checkouts) is already covered by the existing `build/` and `**/build/` lines; check with `git status` after the first build.
-- [ ] 3.3: Link standalone simulator and device frameworks:
+- [ ] 3.3: Link standalone simulator and device frameworks (note: the first link for each iOS target or after a dependency upgrade builds Kotlin/Native library caches silently for **10–20 minutes** — let it finish; also run once with `-Pkotlin.native.linkArgs` / temporary `freeCompilerArgs += "-Xpartial-linkage-loglevel=ERROR"` on the framework binary to confirm zero partial-linkage warnings, `BUG-028`):
   ```bash
   cd ~/valdetaro/ToyCollection
   ./gradlew :composeApp:linkDebugFrameworkIosSimulatorArm64 :composeApp:linkDebugFrameworkIosArm64
@@ -3088,14 +3836,14 @@ Execute these phases in strict sequential order. Tick each checkbox (`- [x]`) as
   - `<lang>_your_collection.md`, "Step 2": the bullet "**Android**: The application manages data storage automatically..." becomes "**Android and iOS**: ...".
   - `<lang>_sftp_setup.md`: clarify `* **Password** (or SSH Key on Desktop): ...` since SSH key authentication is Desktop-only (`SftpSetupScreen.kt` does not apply `filterPlatformContent`). (Note: per owner decision OD-3 = `(C)`, `<lang>_server_sync.md` needs no `https://`-only restriction note because `NSAllowsArbitraryLoads: true` permits `http://` Web Server URLs on iOS too.)
   - Confirm in the Info screen and SFTP Setup screen on iOS and Desktop that the new text shows and no `<!--` tag shows.
-- [ ] 4.7: Update `ToyCollection/.agents/HOW_IT_WORKS.md`, `ToyCollection/README.md`, `ToyCollection/.agents/TODO.txt`, and `~/valdetaro/.agents/AGENTS.md` to document the iOS target and build commands.
+- [ ] 4.7: Update `ToyCollection/.docs/HOW_IT_WORKS.md`, `ToyCollection/README.md`, `ToyCollection/.agents/TODO.txt`, and `~/valdetaro/.agents/AGENTS.md` to document the iOS target and build commands.
 - [ ] 4.8: Physical **iPhone 16** verification (with code owner):
   - Copy `~/valdetaro/FunHouse/iosApp/Configuration/Local.xcconfig` (it holds only `DEVELOPMENT_TEAM`) to `ToyCollection/iosApp/Configuration/Local.xcconfig` (Section 3.2 item 1).
-  - Prepare the iPhone (Developer Mode, trust, `xcrun devicectl list devices`), then build with `-allowProvisioningUpdates -allowProvisioningDeviceRegistration`, install, and launch on the iPhone 16 (Section 3.2 items 2 and 3).
+  - Prepare the iPhone (Developer Mode, trust, `xcrun devicectl list devices`), then run `./run-on-device.sh` from `~/valdetaro/ToyCollection/` (Section 3.2 & Section 6.9.8 — auto-detects the UDID via `-destination "id=<UDID>"`, builds with `-allowProvisioningUpdates -allowProvisioningDeviceRegistration`, logs progress during the 10–20 min first-time Kotlin/Native cache build, installs, and launches).
   - Verify startup sync, photo hydration, photo picker (`PHPickerViewController`), backup/restore document picker, SFTP connection test & sync, dark/light mode, portrait/landscape, and persistence across app restarts.
 
-### Phase 5: Analytics & Monetization (`gcadslib` iOS Bridge — Shared with FunHouse)
-- [ ] 5.1: Once `GepettoLabs/ads-lib` adds the `IosAdsBridge` interface (FunHouse plan Phase 5A), wire `FirebaseAnalytics` in `ToyCollection/iosApp` so `ToyCollectionAnalytics` events (`toy_collection_mobile_new_installation`, `toy_collection_mobile_home_impression`) are reported to Firebase on iOS.
+### Phase 5: Analytics (`gcadslib` iOS Analytics Bridge — Shared with FunHouse Phase 5A)
+- [ ] 5.1: **Note on `gcadslib 0.4.5` vs Analytics**: `IosAdsBridge` in `gcadslib 0.4.5` (FunHouse Phase 5B) is **AdMob-only** (interstitial, rewarded, banner), while `AnalyticsTracker` in `ads-lib/src/iosMain/kotlin/club/gepetto/ads/Actuals.ios.kt` is still a no-op. Because Toy Collection has **zero ads**, do **not** add `Google-Mobile-Ads-SDK`, `UserMessagingPlatform`, `NSUserTrackingUsageDescription`, or `SKAdNetworkItems` to `ToyCollection/iosApp`. Once FunHouse Phase 5A adds an iOS Firebase Analytics bridge to `GepettoLabs/ads-lib` (`gcadslib 0.4.6+`), wire `FirebaseAnalytics` (`GoogleService-Info.plist`) in `ToyCollection/iosApp` via a thin registration helper in `composeApp/src/iosMain/kotlin/` (following `FunHouse/composeApp/src/iosMain/kotlin/IosAdsSetup.kt` — **never** use `export(libs.gepetto.adslib)` in `build.gradle.kts`, which fails framework linking with `Undefined symbols` on `Context`-taking functions).
 
 ### Phase 6: App Store Connect & Distribution
 - [ ] 6.1: Register App ID `com.gepetto.slotcarscollection` in the Apple Developer Portal / App Store Connect.
@@ -3117,6 +3865,7 @@ Execute these phases in strict sequential order. Tick each checkbox (`- [x]`) as
 | 2026-11-30 | Review Agent | **Rev 4**: Compiler- and source-verified all Kotlin/Native 2.4.21 `cinterop`, ObjC/Swift export, and Citadel `0.12.1` snippets against the live codebase and local macOS `arm64` toolchain (`cinterop`, `kotlinc-native`, `xcrun swiftc -typecheck`). Fixes: (1) Added required `import cnames.structs.sqlite3` and `import cnames.structs.sqlite3_stmt` in `IosDatabase.ios.kt` (BUG-015). (2) Replaced nested `(Boolean) -> Unit` callback in `IosSftpBridge` (which exports `KotlinUnit` instead of `Void` in ObjC/Swift) with `interface IosHostKeyDecision` + Swift `HostKeyDecisionBox` and non-blocking coroutine launch (BUG-016). (3) Replaced `export JAVA_HOME="$(/usr/libexec/java_home -v 21)"` in `project.yml` `preBuildScripts` with native-architecture `pick_jdk21` so `x86_64` Rosetta JDK 21 cannot crash `cinterop` JNI on Apple Silicon (BUG-017), and aligned `project.yml` permission strings with `en.lproj/InfoPlist.strings`. (4) Expanded `ImageResolver.ios.kt` photo picker to support `public.png`, `public.jpeg` (HEIC conversion), `com.compuserve.gif`, and `UIImage.imageWithData` + `UIImageJPEGRepresentation` fallback (BUG-018). (5) Hardened Citadel `0.12.1` SFTP for `algorithms: .all`, blank `remoteDir` (`"."` / bare filename instead of `"/"`), `withHostKeyRetry` auto-retry on Citadel's 10-second handshake timeout when prompting for a new host key, and `CollectionWriteLock` + `db.transaction` + Coil cache eviction in `downloadData` (BUG-019). (6) Specified verified `platform.zlib` C-interop rules (`addressOf(0)` empty-array guard, 64-bit `uLong` `crc32`, little-endian Okio methods, `NSCalendar` MS-DOS timestamps) in Section 6.6.1 and `idleTimerDisabled` + UIKit z-order notes in Section 6.6.2 (BUG-020). (7) Replaced lossy JPEG app-icon flattening in Section 6.9.6 with lossless Python Pillow (`PIL.Image.alpha_composite`). |
 | 2026-11-30 | Review Agent | **Rev 5**: Reviewed against the current code (no code commits since Rev 1; working tree clean; versions, pins, paths, line numbers and all 23 `expect` declarations match) and the Citadel 0.12.1 source (latest tag, `.iOS(.v17)`, `connect(...algorithms:)`, `SSHAlgorithms.all`, `loginTimeout: .seconds(10)` in `ClientSession.swift:172`, `SFTPClient` method names). Changes: (1) `ImageResolver.ios.kt` uses the Android lookup with no folder listing (BUG-022). (2) New Step 1.3a: placeholder iOS actuals so `compileKotlinIosSimulatorArm64` is a gate from Phase 1; `cinteropSqlite3IosSimulatorArm64` gate in Step 1.3. (3) New owner decision OD-3 (public `http://` Web Server URLs; `base_url` is restored from backups) and Step 3.0a (BUG-023). (4) New Step 4.6a: iOS help text in `<lang>_your_collection.md` and `<lang>_server_sync.md`. (5) New Section 2.3 (JDKs on the owner's Mac); `pick_jdk21` falls back to Android Studio's JBR with a warning, else stops with an error; removed the unverified "JDK 25 fails" claim (BUG-017). (6) Section 3.2 / Step 4.8: iPhone 16 preparation (Developer Mode, trust, `xcrun devicectl list devices`) and `Local.xcconfig` copied from FunHouse. (7) New Section 5.3: intentional iOS differences from Android. (8) `IosSqlCursor.getString` returns `"5.0"` like Android/Desktop. (9) Step 4.2 compares Dashboard numbers with Desktop instead of fixed counts. (10) Clear analytics wording in 6.4.1. Android/Desktop blank SFTP Remote Folder bug recorded as BUG-021 (fixed outside this plan). |
 | 2026-11-30 | Review Agent | **Rev 6**: Post-commit `385276d` & deep compiler/runtime audit against `ToyCollection`, `FunHouse` (`99949da`), `GepettoLabs`, and Kotlin/Native 2.4.21 + Xcode 27.2 toolchains. Changes: (1) Recorded owner decision **OD-3 = (C)**: allow `http://` everywhere via `NSAllowsArbitraryLoads: true` in `iosApp/project.yml` **without** `NSAllowsLocalNetworking` (which causes iOS 10+ to silently ignore `NSAllowsArbitraryLoads`, BUG-023). (2) Synced with commit `385276d`: replaced duplicate `remotePathFor` in `IosSftpService.kt` with shared `sftpRemotePath`/`sftpRemoteListDir`, updated BUG-021 & Section 5.3, and scheduled moving `SftpRemotePathTest.kt` to `commonTest` (Step 1.9). (3) Fixed compile error `repository.getSftpConfig()` -> `readApprovedFingerprints(repository)` (`getSftpApprovedFingerprintsSetting()`), fixed `withHostKeyRetry` >10s host-key timeout race by retaining and joining `promptJob` on `Dispatchers.Main` & rethrowing `CancellationException`, and resolved `getString(...)` templates on `Dispatchers.Main` instead of calling `runBlocking` per file on Swift's cooperative pool (BUG-024). (4) Fixed `pick_jdk21` in `project.yml` (`java_home -a arm64 -v 21` returned JDK 25 `zulu-25.jdk` on this Mac without `'version "21\.'`, BUG-025) and documented `gradle-daemon-jvm.properties` (`toolchainVersion=21`) in Section 2.3. (5) Added complete verified code blocks for `renderTextBitmap` (`PlatformSupport.ios.kt`), `inflateStreamRaw` + conditional ZIP64 `0x0001` ordering (`BackupArchive.ios.kt`), and `BackupFileHelper.ios.kt` (creating `tmp/backup` & `NSCachesDirectory` parent dirs and handling iPadOS sheet swipe dismissal via `UIAdaptivePresentationControllerDelegateProtocol`, BUG-026). (6) Added `-allowProvisioningDeviceRegistration` to iPhone 16 `xcodebuild` command (from FunHouse `99949da`), fixed SFTP `S_IFMT == 0x8000` regular-file bitmask & JSON `isRegularFile` filter, added `rememberUpdatedState` in `rememberImagePicker`, added `.addLastModifiedToFileCacheKey(true)` in `Main.kt`, added `GcFullImagePopup` `✕` safe-area check (Step 4.3 / Step 0.3), updated Step 4.6a (`<lang>_sftp_setup.md`), corrected counts (`toys` 38 columns, 23 existing `expect`s), and added Step 1.10 fixing `danger_zone_failed` `%1` -> `%1$s` across all 6 `strings.xml` files (BUG-027). |
+| 2026-12-03 | Review Agent | **Rev 7**: Post-FunHouse-completion (`0f5eb57`..`a15f15f`) & `GepettoLabs` (`37ddcfcf6a`) audit + unstaged `libs.versions.toml` alignment + compiler verification (`kotlinc-native 2.4.21`, `swiftc -typecheck`). Changes: (1) Updated pins to match unstaged `ToyCollection/gradle/libs.versions.toml` (`gepetto-utils = 2.1.4`, `gcadslib = 0.4.5`, `uiToolingPreview`/`uiToolingVersion = 1.13.1`, Gradle `9.9.3`) and documented **mandatory** `gepetto-utils 2.1.4` + `gcadslib 0.4.5` upgrade fixing the `Gepetto Utils` space-in-`unique_name` `IrLinkageError` crash on iOS (`BUG-028`), plus `-Xpartial-linkage-loglevel=ERROR` verification in Step 3.3. (2) Added Step 1.0 / Section 6.2.0 adding `foojay-resolver-convention` to `settings.gradle.kts` and `toolchainVendor=JETBRAINS` to `gradle/gradle-daemon-jvm.properties` (preventing Gradle from picking `x86_64` Rosetta `zulu-21.jdk` on Apple Silicon), fixed `-maxdepth 3` -> `-maxdepth 6` in Section 2.2, and updated `pick_jdk21` in `project.yml` to use `find` and prefer JetBrains Runtime 21 (`BUG-029`). (3) Clarified Phase 5 / Section 6.1: `IosAdsBridge` in `gcadslib 0.4.5` is AdMob-only while Toy Collection has **no ads** (`AnalyticsTracker` is still a no-op on iOS), and documented never exporting `libs.gepetto.adslib` in the Xcode framework. (4) Added Section 6.9.8 `ToyCollection/run-on-device.sh` (from `FunHouse/run-on-device.sh`), UDID `-destination "id=<UDID>"` targeting, and the 10–20 minute silent first-link Kotlin/Native cache warning. (5) Added complete, compiler-verified `BackupArchive.ios.kt` in Section 6.6.1 fixing Local File Header `versionNeededToExtract = 20` (preserving 16-byte Data Descriptors per APPNOTE 4.3.9.2), bounded `readCompressedChunk`, `createDirectories(targetDir)`, explicit `kotlinx.cinterop` imports avoiding `ByteVar` ambiguity, and non-`suspend` `idleTimerDisabled` (`BUG-030`). (6) Hardened `IosSftpBridgeImpl.swift` & `IosSftpService.kt` with non-fatal `try?` on `setAttributes`, `IosDownloadItem(..., mtimeSec)` eliminating ~1,500 redundant `STAT` calls during download, and `promptJob?.cancel()` on `CancellationException` (`BUG-031`). (7) Added `SAVEPOINT` nested-transaction support (`transactionDepth`) to `IosToyDatabase` in Section 6.3.2 and `IosToyDatabaseTest` in Section 6.10 (`BUG-032`). |
 
 ---
 
@@ -3124,7 +3873,7 @@ Execute these phases in strict sequential order. Tick each checkbox (`- [x]`) as
 
 | ID | Module / Component | Description | Status | Workaround / Resolution |
 |---|---|---|---|---|
-| BUG-001 | `gepetto-utils` / `ExplorerScreen` & `MakerDirectoryScreen` | `club.gepetto.composeutils.textAsBitmap` on iOS (`Actuals.ios.kt:48` in `gepetto-utils 2.1.3`) is a 1x1 blank `ImageBitmap(1, 1)` stub. Toy cards without a photo and maker cards without a logo would show blank squares instead of the reference number or maker name. | Documented & Solved in Plan (Step 1.8) | Implement `renderTextBitmap` in `PlatformSupport.ios.kt` using `org.jetbrains.skia.Bitmap` / `Canvas` / `Font` (the exact Skia code from `TextAsBitmap.desktop.kt`), and use it in `ExplorerScreen.kt` and `MakerDirectoryScreen.kt`. |
+| BUG-001 | `gepetto-utils` / `ExplorerScreen` & `MakerDirectoryScreen` | `club.gepetto.composeutils.textAsBitmap` on iOS (`Actuals.ios.kt:48`, still unchanged in `gepetto-utils 2.1.4`) is a 1x1 blank `ImageBitmap(1, 1)` stub. Toy cards without a photo and maker cards without a logo would show blank squares instead of the reference number or maker name. | Documented & Solved in Plan (Step 1.8) | Implement `renderTextBitmap` in `PlatformSupport.ios.kt` using `org.jetbrains.skia.Bitmap` / `Canvas` / `Font` (the exact Skia code from `TextAsBitmap.desktop.kt`), and use it in `ExplorerScreen.kt` and `MakerDirectoryScreen.kt`. |
 | BUG-002 | `IosSftpService` / `sshj` on iOS | `com.hierynomus:sshj` (used by Desktop and Android for SFTP) is a JVM-only library (`java.net.Socket`, `java.security.*`) and cannot compile for Kotlin/Native iOS. | Documented & Solved in Plan (Rev 2, Step 2.3 & 3.1) | Implement `IosSftpService` (`isSupported = true`) in Kotlin with `IosSftpBridge`, backed in Swift (`IosSftpBridgeImpl.swift`) by the pure-Swift **Citadel** (`SwiftNIO` SSH/SFTP + `CryptoKit`) package via Swift Package Manager in `iosApp/project.yml`. |
 | BUG-003 | `Main.kt` (iOS Sandbox) | On iOS, the app sandbox container UUID (`/var/mobile/Containers/Data/Application/<UUID>/Library/Application Support`) changes on every Xcode rebuild or app update. Storing `data_path` once in SQLite `app_settings` only when empty causes stale paths on subsequent launches. | Documented & Solved in Plan (Step 2.5) | Always update `repository.setDataPathSetting(dataPath)` and `ImageResolverConfig.imagesPath = dataPath` to the current `$basePath/data` directory on every iOS startup in `MainViewController()`. |
 | BUG-004 | Preemptive from FunHouse (BUG-011) | Compose Multiplatform 1.12.2 and Lifecycle 2.11.x do not publish `iosX64` artifacts. | Preempted in Plan (Step 1.3) | Declare only `iosArm64()` and `iosSimulatorArm64()`. |
@@ -3151,5 +3900,10 @@ Execute these phases in strict sequential order. Tick each checkbox (`- [x]`) as
 | BUG-025 | `iosApp/project.yml` (`pick_jdk21`, plan Rev 4–5) | On macOS, `/usr/libexec/java_home -a arm64 -v 21` matches **21+** and returned `zulu-25.jdk` (JDK 25) on this Mac because the first check omitted `grep -q 'version "21\.'`. | Verified & Solved in Plan (Rev 6, Step 3.1) | Require `&& "$candidate/bin/java" -version 2>&1 | grep -q 'version "21\.'` on the `java_home` candidate in `pick_jdk21` (Section 6.9.1). |
 | BUG-026 | `BackupFileHelper.ios.kt` (plan Rev 4–5) | Okio's POSIX `FileSystem.SYSTEM.sink(tempPath)` fails with `ENOENT` unless `NSTemporaryDirectory()/backup` is created first; `NSCachesDirectory` may not exist in a fresh container; and iPadOS form-sheet swipe-down dismissal invokes `presentationControllerDidDismiss` rather than `documentPickerWasCancelled`. | Verified & Solved in Plan (Rev 6, Step 2.2) | Create parent directories first and implement both `UIDocumentPickerDelegateProtocol` and `UIAdaptivePresentationControllerDelegateProtocol` in `BackupFileHelper.ios.kt` (Section 6.6.2). |
 | BUG-027 | `composeResources/values*/strings.xml` | `<string name="danger_zone_failed">` in all 6 languages (`values`, `values-de`, `values-es`, `values-fr`, `values-it`, `values-pt`, line 364) uses untyped `%1` instead of `%1$s` (violates workspace Rule 6; leaves raw `%1` in UI on reset error). | Documented & Solved in Plan (Rev 6, Step 1.10) | Replace `%1` with `%1$s` across all 6 `strings.xml` files in Step 1.10. |
+| BUG-028 | `gepetto-utils 2.1.3` / `gcadslib 0.4.2` (FunHouse commit `d73cf25`, GepettoLabs `37ddcfcf6a`) | `gepetto-utils 2.1.3` had `rootProject.name = "Gepetto Utils"` (with a space), producing `unique_name=Gepetto Utils\:gepetto-utils` in its klib manifest. Kotlin/Native splits `depends=` in Maven Central klib manifests on spaces, failing to link `gepetto-utils` into dependent klibs and crashing at runtime on iPhone with `kotlin.native.internal.IrLinkageError`. | Fixed Upstream & Pinned in Plan (Rev 7, Step 0.1 & 1.1) | Pin `gepetto-utils = 2.1.4` (`unique_name=GepettoUtils\:gepetto-utils`) and `gcadslib = 0.4.5` in `libs.versions.toml` (keep all 4 `club.gepetto` artifacts declared in `commonMain.dependencies` because `.module` files still reference `circum 2.1.1` / `gclog 0.1.1`), and verify framework link once with `-Xpartial-linkage-loglevel=ERROR` (Step 3.3). |
+| BUG-029 | `gradle/gradle-daemon-jvm.properties`, `settings.gradle.kts` & `project.yml` (`pick_jdk21`) | Without `toolchainVendor=JETBRAINS` in `gradle-daemon-jvm.properties` (and `foojay-resolver-convention` in `settings.gradle.kts`), Gradle's daemon JVM resolver on Apple Silicon can ignore `JAVA_HOME` and select `/Library/Java/JavaVirtualMachines/zulu-21.jdk` (`x86_64` Rosetta), slowing builds and risking `cinterop` JNI architecture crashes; also `find ~/.gradle/jdks -maxdepth 3` missed macOS JDK paths at depth 6, and shell globs in `pick_jdk21` can fail on unmatched patterns in `zsh`. | Verified & Solved in Plan (Rev 7, Step 1.0 & 3.1) | Add `foojay-resolver-convention` to `settings.gradle.kts`, set `toolchainVendor=JETBRAINS` + platform URLs in `gradle/gradle-daemon-jvm.properties` (Section 6.2.0), use `-maxdepth 6` in Section 2.2, and use `find ... -maxdepth 5` preferring `*jetbrains*21*` in `project.yml` `pick_jdk21` (Section 6.9.1). |
+| BUG-030 | `BackupArchive.ios.kt` (Section 6.6.1) | (1) Setting `versionNeededToExtract = 45` (or a local `0x0001` extra field) in Local File Headers causes readers (`java.util.zip`, Finder, 7-Zip) to expect 24-byte Data Descriptors instead of 16-byte Data Descriptors (PKWARE APPNOTE 4.3.9.2); (2) `readCompressedChunk` must be bounded to `entry.compressedSize`; (3) `extractPhotos` must call `FileSystem.SYSTEM.createDirectories(targetDir)` before `sink()`; (4) wildcard `import kotlinx.cinterop.*` + `import platform.zlib.*` makes `ByteVar` ambiguous; (5) `extractPhotos` is non-`suspend`, so `idleTimerDisabled` must use `dispatch_async(dispatch_get_main_queue())`. | Verified & Solved in Plan (Rev 7, Step 2.1) | Keep Local File Header `versionNeededToExtract = 20` (use `45` + `0x0001` only in Central Directory / ZIP64 EOCD), bound `readCompressedChunk` to `entry.compressedSize`, create `targetDir` upfront, use explicit `kotlinx.cinterop` imports, and provide the complete compiler-verified `BackupArchive.ios.kt` in Section 6.6.1. |
+| BUG-031 | `IosSftpBridgeImpl.swift` & `IosSftpService.kt` | (1) `try await sftp.setAttributes` / `try FileManager.default.setAttributes` aborts a 1,500-file SFTP upload/download if the server restricts `SSH_FXP_SETSTAT`; (2) calling `sftp.getAttributes(at:)` per downloaded file adds ~1,500 redundant network round-trips when `listRemoteFiles` already fetched `mtimeSec`; (3) `withHostKeyRetry` left `promptJob` running if cancelled via `CancellationException`. | Verified & Solved in Plan (Rev 7, Step 2.3 & 3.1) | Use non-fatal `try?` when setting attributes, pass `IosDownloadItem(remotePath, localPath, mtimeSec)` into `downloadFiles` to set local `modificationDate` without `STAT` calls, and call `promptJob?.cancel()` on `CancellationException` (Sections 6.7.2 & 6.9.4). |
+| BUG-032 | `IosDatabase.ios.kt` (`IosToyDatabase.transaction`) | Because `IosToyDatabase.lock` is `NSRecursiveLock`, a nested `db.transaction { ... }` call on the same thread re-enters `lock` and executes `BEGIN TRANSACTION` inside an already-active SQLite transaction (`cannot start a transaction within a transaction`). | Verified & Solved in Plan (Rev 7, Step 1.4 & 2.6) | Track `private var transactionDepth = 0` inside `withLock` and use `SAVEPOINT sp_<depth>` / `RELEASE SAVEPOINT` / `ROLLBACK TO SAVEPOINT` when `depth > 0` (Section 6.3.2); test nested commit & rollback in `IosToyDatabaseTest` (Section 6.10). |
 
 *(Agents executing this plan: Add new entries above whenever a bug, compiler error, or runtime issue is encountered during implementation!)*

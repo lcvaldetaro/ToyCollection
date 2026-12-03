@@ -106,7 +106,7 @@ Obey `~/valdetaro/.agents/AGENTS.md` and `ToyCollection/.agents/AGENTS.md`. The 
 6. **Toys without a category:** toys whose `toy_type` is not in `category_settings` are not in the backup, because toys are exported one category at a time. Back Up logs their count with `GcLog.w`.
 7. **Categories only on the server (D7):** the web sync checks a marker for each category in the **server's** `category_settings.json` (`HtmlSyncService.kt:121-163`). If the server has a category that the backup does not have, that category has no marker, and the startup sync replaces the restored collection.
 
-Record all seven in `../.agents/HOW_IT_WORKS.md` (Phase 7).
+Record all seven in `../.docs/HOW_IT_WORKS.md` (Phase 7).
 
 ---
 
@@ -821,7 +821,7 @@ Run existing tests too (`JsonDateParserParityTest`, `JsonDateParserTest`, `HtmlS
   - [x] Section 9.2 commands all pass (see the sandbox note in 9.2).
   - [x] Section 9.3 manual checks (desktop at minimum; Android on emulator when available).
 - [x] **Phase 7 — Documentation** (use ASD-STE100 Simplified Technical English)
-  - [x] `../.agents/HOW_IT_WORKS.md`:
+  - [x] `../.docs/HOW_IT_WORKS.md`:
     - §1: add a "Backup & Restore" capability; rename "Static Website Publisher" text to "Create Website Pages".
     - §2: add the `platform/` folder and new files to the source tree; note the manifest storage permissions.
     - §3: add `transaction(block)` to the `ToyDatabase` description.
