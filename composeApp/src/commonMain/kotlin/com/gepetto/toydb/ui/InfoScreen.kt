@@ -18,7 +18,9 @@ import club.gepetto.composeutils.GcMarkdown
 import club.gepetto.composeutils.GcTheme
 import club.gepetto.composeutils.sysBackgroundColor
 import club.gepetto.composeutils.sysForegroundColor
+import club.gepetto.utils.GcAppInfo
 import com.gepetto.toydb.CommonConfig
+import com.gepetto.toydb.platform.PlatformHostHelper
 import com.gepetto.toydb.utils.isDesktopPlatform
 import com.gepetto.toydb.utils.isWebPlatform
 import kotlinx.coroutines.Dispatchers
@@ -237,7 +239,7 @@ fun AboutTabContent(
         Spacer(Modifier.height(4.dp))
 
         Text(
-            text = stringResource(Res.string.version_format, CommonConfig.versionName, CommonConfig.versionCode),
+            text = stringResource(Res.string.version_format, resolveDisplayVersionName(), resolveDisplayVersionCode()),
             style = MaterialTheme.typography.bodyMedium,
             fontWeight = FontWeight.SemiBold,
             color = sysForegroundColor().copy(alpha = 0.8f),
@@ -388,6 +390,34 @@ fun MarkdownTabContent(
 fun InfoScreenPreview() {
     GcTheme {
         InfoScreen()
+    }
+}
+
+internal fun resolveDisplayVersionName(): String {
+    val infoCode = GcAppInfo.versionCode
+    val infoName = GcAppInfo.versionName
+    return if (infoCode != null && infoCode > 1L && !infoName.isNullOrEmpty()) {
+        infoName
+    } else {
+        CommonConfig.versionName
+    }
+}
+
+internal fun resolveDisplayVersionCode(): Long {
+    val infoCode = GcAppInfo.versionCode
+    if (infoCode != null && infoCode > 1L) {
+        return infoCode
+    }
+    return when (PlatformHostHelper.getPlatformName()) {
+        "Android" -> CommonConfig.androidVersionCode
+        "iOS" -> CommonConfig.iosVersionCode
+        "Web" -> CommonConfig.webVersionCode
+        "Desktop" -> if (PlatformHostHelper.getOperatingSystem().contains("win", ignoreCase = true)) {
+            CommonConfig.desktopVersionCodeWindows
+        } else {
+            CommonConfig.desktopVersionCodeMac
+        }
+        else -> CommonConfig.androidVersionCode
     }
 }
 

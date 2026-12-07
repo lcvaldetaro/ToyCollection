@@ -4,9 +4,11 @@ import androidx.compose.ui.window.ComposeViewport
 import club.gepetto.GcLog
 import club.gepetto.composeutils.GcTheme
 import club.gepetto.composeutils.image.gCsetImagesBaseUrl
+import club.gepetto.utils.GcAppInfo
 import coil3.ImageLoader
 import coil3.PlatformContext
 import coil3.SingletonImageLoader
+import com.gepetto.toydb.CommonConfig
 import com.gepetto.toydb.database.ToyRepository
 import com.gepetto.toydb.database.WasmToyDatabase
 import com.gepetto.toydb.service.WebSftpService
@@ -21,6 +23,8 @@ private const val TAG_MAIN = "WebMain"
 fun main() {
     // ISSUE-27 (Rev 6): GcLog writes nothing until a tree is planted. On wasm, DebugTree prints to the browser console.
     GcLog.plant(GcLog.DebugTree())
+    GcAppInfo.versionName = CommonConfig.versionName
+    GcAppInfo.versionCode = CommonConfig.webVersionCode
     com.gepetto.toydb.platform.SettingsStorage.initContext(null)
     SingletonImageLoader.setSafe { ImageLoader.Builder(PlatformContext.INSTANCE).build() }
     MainScope().launch {

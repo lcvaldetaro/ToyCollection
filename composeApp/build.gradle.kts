@@ -59,6 +59,7 @@ val generateCommonConfig = tasks.register("generateCommonConfig") {
             object CommonConfig {
                 const val versionName = "$vName"
                 const val versionCode = ${vCode}L
+                const val androidVersionCode = ${vCode * 10 + 1}L
                 const val desktopVersionCodeMac = ${vCode * 10 + 4}L
                 const val desktopVersionCodeWindows = ${vCode * 10 + 5}L
                 const val desktopVersionCode = ${desktopCode}L
@@ -157,6 +158,7 @@ kotlin {
             implementation(libs.jetbrains.compose.ui.tooling.preview)
             implementation(libs.kotlincrypto.sha2)
 
+            implementation(project.dependencies.platform(libs.kotlinx.serialization.bom))
             implementation(libs.kotlinx.serialization.json)
             implementation(libs.coil3.coil.compose)
             implementation(libs.okio)
@@ -250,7 +252,7 @@ android {
         applicationId = "com.gepetto.slotcarscollection"
         minSdk = libs.versions.minSdk.get().toInt()
         targetSdk = libs.versions.targetSdk.get().toInt()
-        versionCode = libs.versions.versionCode.get().toInt()
+        versionCode = libs.versions.versionCode.get().toInt() * 10 + 1
         versionName = libs.versions.versionName.get()
     }
     sourceSets {

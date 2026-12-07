@@ -25,7 +25,18 @@ class AppMainActivity : ComponentActivity() {
     }
     override fun onCreate(savedInstanceState: Bundle?) {
         GcLog.plant(GcLog.DebugTree())
-        club.gepetto.utils.GcAppInfo.application_Context = application
+        try {
+            club.gepetto.utils.GcAppInfo.initialize(application)
+        } catch (e: Throwable) {
+            GcLog.e("AppMainActivity", "Failed to initialize GcAppInfo: ${e.message}", e)
+            club.gepetto.utils.GcAppInfo.application_Context = application
+        }
+        if (club.gepetto.utils.GcAppInfo.versionCode == null || club.gepetto.utils.GcAppInfo.versionCode == 0L) {
+            club.gepetto.utils.GcAppInfo.versionCode = CommonConfig.androidVersionCode
+        }
+        if (club.gepetto.utils.GcAppInfo.versionName.isNullOrEmpty()) {
+            club.gepetto.utils.GcAppInfo.versionName = CommonConfig.versionName
+        }
         try {
             com.gepetto.toydb.platform.SettingsStorage.initContext(applicationContext)
         } catch (e: Throwable) {
