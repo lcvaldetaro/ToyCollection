@@ -7,6 +7,6 @@
 ## Desktop Mac Apple Silicon
 242
 ## Desktop Windows
-242
+241
 ## Web
 Not available yet
