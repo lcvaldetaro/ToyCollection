@@ -62,7 +62,13 @@ esac
 command -v gh >/dev/null 2>&1 || fail "The GitHub CLI (gh) is not installed. Install it with: brew install gh"
 gh auth status >/dev/null 2>&1 || fail "The GitHub CLI is not signed in. Run: gh auth login"
 [ -f "$FILE" ] || fail "Installer not found: $FILE (build it first)"
-gh release view "$TAG" --repo "$REPO" >/dev/null 2>&1 || fail "Release $TAG not found in $REPO"
+if ! gh release view "$TAG" --repo "$REPO" >/dev/null 2>&1; then
+    echo "Release $TAG does not exist in $REPO. Creating it..."
+    gh release create "$TAG" --repo "$REPO" \
+        --title "$APP_NAME (current version)" \
+        --notes "Current desktop installers for $APP_NAME. The download links stay the same for each new version." \
+        || fail "Cannot create release $TAG in $REPO"
+fi
 
 # For a DMG, make sure it holds the correct architecture before it replaces the published file.
 VERSION="unknown"
@@ -115,8 +121,13 @@ if [ -n "$REMOTE_SHA" ] && [ "$REMOTE_SHA" != "null" ]; then
     [ "$REMOTE_SHA" = "$LOCAL_SHA" ] || fail "Upload check failed: SHA-256 on GitHub does not match the local file"
 fi
 
-echo "Done. Download link:"
+echo
+echo "=================================================================="
+echo "SUCCESS: $FILE_NAME is published."
+echo "Download link (open it in a browser to test):"
+echo
 echo "  https://github.com/$REPO/releases/download/$TAG/$FILE_NAME"
+echo "=================================================================="
 echo
 echo "When all installers are published, update versionName, versionCodeMac and"
 echo "versionCodeWindows in the website's version.json, then push the website."

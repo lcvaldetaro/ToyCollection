@@ -53,8 +53,12 @@ if not exist "%FILE%" (
 )
 gh release view %TAG% --repo %REPO% >nul 2>&1
 if errorlevel 1 (
-    echo ERROR: Release %TAG% not found in %REPO% 1>&2
-    exit /b 1
+    echo Release %TAG% does not exist in %REPO%. Creating it...
+    gh release create %TAG% --repo %REPO% --title "%APP_NAME% (current version)" --notes "Current desktop installers for %APP_NAME%. The download links stay the same for each new version."
+    if errorlevel 1 (
+        echo ERROR: Cannot create release %TAG% in %REPO% 1>&2
+        exit /b 1
+    )
 )
 
 for %%F in ("%FILE%") do set "LOCAL_SIZE=%%~zF"
@@ -95,8 +99,13 @@ if defined REMOTE_SHA if /i not "%REMOTE_SHA%"=="null" (
     )
 )
 
-echo Done. Download link:
+echo.
+echo ==================================================================
+echo SUCCESS: %FILE_NAME% is published.
+echo Download link ^(open it in a browser to test^):
+echo.
 echo   https://github.com/%REPO%/releases/download/%TAG%/%FILE_NAME%
+echo ==================================================================
 echo.
 echo When all installers are published, update versionName, versionCodeMac and
 echo versionCodeWindows in the website's version.json, then push the website.
