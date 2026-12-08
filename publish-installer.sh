@@ -38,16 +38,19 @@ case "${1:-}" in
         FILE_NAME="$FILE_BASE-m1.dmg"
         FILE="$OUTPUTS/dmg/$FILE_NAME"
         EXPECTED_ARCH="arm64"
+        PLATFORM="macOS, Apple silicon"
         ;;
     mac-intel)
         FILE_NAME="$FILE_BASE-intel.dmg"
         FILE="$OUTPUTS/dmg/$FILE_NAME"
         EXPECTED_ARCH="x86_64"
+        PLATFORM="macOS, Intel"
         ;;
     windows)
         FILE_NAME="$FILE_BASE.msi"
         FILE="$OUTPUTS/msi/$FILE_NAME"
         EXPECTED_ARCH=""
+        PLATFORM="Windows"
         ;;
     -h|--help)
         usage
@@ -119,6 +122,43 @@ REMOTE_SHA="${REMOTE_SHA#sha256:}"
 [ "$REMOTE_SIZE" = "$LOCAL_SIZE" ] || fail "Upload check failed: GitHub has $REMOTE_SIZE bytes, local file has $LOCAL_SIZE bytes"
 if [ -n "$REMOTE_SHA" ] && [ "$REMOTE_SHA" != "null" ]; then
     [ "$REMOTE_SHA" = "$LOCAL_SHA" ] || fail "Upload check failed: SHA-256 on GitHub does not match the local file"
+fi
+
+# Rewrite the release description, so that it shows the version and upload date of each file.
+# The lines of the files that were not uploaded now stay as they are.
+update_release_notes() {
+    local body today line name label existing notes_file
+    body="$(gh api "repos/$REPO/releases/tags/$TAG" --jq '.body // ""' | tr -d '\r')" || return 1
+    today="$(date -u +%Y-%m-%d)"
+    notes_file="$(mktemp)"
+    {
+        echo "Current $APP_NAME installers. Each file is replaced when a new version for its platform is published."
+        echo
+        for line in "$FILE_BASE-m1.dmg|macOS, Apple silicon" "$FILE_BASE-intel.dmg|macOS, Intel" "$FILE_BASE.msi|Windows"; do
+            name="${line%%|*}"
+            label="${line#*|}"
+            if [ "$name" = "$FILE_NAME" ]; then
+                if [ "$VERSION" = "unknown" ]; then
+                    echo "- $name: $label. Version not recorded, uploaded $today."
+                else
+                    echo "- $name: $label. Version $VERSION, uploaded $today."
+                fi
+            else
+                existing="$(printf '%s\n' "$body" | awk -v p="- $name:" 'index($0, p) == 1 { print; exit }')"
+                echo "${existing:-- $name: $label. Not published yet.}"
+            fi
+        done
+    } > "$notes_file"
+    gh release edit "$TAG" --repo "$REPO" --notes-file "$notes_file" >/dev/null
+    local status=$?
+    rm -f "$notes_file"
+    return $status
+}
+
+if update_release_notes; then
+    echo "Release description updated."
+else
+    echo "WARNING: The installer is published, but the release description was not updated." >&2
 fi
 
 echo

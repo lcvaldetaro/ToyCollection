@@ -99,6 +99,16 @@ if defined REMOTE_SHA if /i not "%REMOTE_SHA%"=="null" (
     )
 )
 
+rem Rewrite the release description, so that it shows the version and upload date of each file.
+rem The PowerShell code is at the end of this file, after the #PS_START# line.
+set "SELF=%~f0"
+powershell -NoProfile -ExecutionPolicy Bypass -Command "$s = [IO.File]::ReadAllText($env:SELF); $m = '#PS_' + 'START#'; Invoke-Expression $s.Substring($s.LastIndexOf($m) + $m.Length)"
+if errorlevel 1 (
+    echo WARNING: The installer is published, but the release description was not updated. 1>&2
+) else (
+    echo Release description updated.
+)
+
 echo.
 echo ==================================================================
 echo SUCCESS: %FILE_NAME% is published.
@@ -115,3 +125,46 @@ exit /b 0
 echo Usage: %~nx0 windows
 echo Publishes the %APP_NAME% MSI to https://github.com/%REPO%/releases/tag/%TAG%
 exit /b 0
+
+rem The lines below are PowerShell, not batch. The batch code never gets here.
+#PS_START#
+$ErrorActionPreference = 'Stop'
+$fileName = $env:FILE_NAME
+$fileBase = $fileName -replace '\.msi$', ''
+
+# Read ProductVersion from the MSI.
+$version = $null
+try {
+    $installer = New-Object -ComObject WindowsInstaller.Installer
+    $db = $installer.GetType().InvokeMember('OpenDatabase', 'InvokeMethod', $null, $installer, @($env:FILE, 0))
+    $view = $db.GetType().InvokeMember('OpenView', 'InvokeMethod', $null, $db, @("SELECT Value FROM Property WHERE Property='ProductVersion'"))
+    $view.GetType().InvokeMember('Execute', 'InvokeMethod', $null, $view, $null) | Out-Null
+    $record = $view.GetType().InvokeMember('Fetch', 'InvokeMethod', $null, $view, $null)
+    if ($record) { $version = $record.GetType().InvokeMember('StringData', 'GetProperty', $null, $record, 1) }
+    $view.GetType().InvokeMember('Close', 'InvokeMethod', $null, $view, $null) | Out-Null
+} catch { $version = $null }
+
+$body = (& gh api "repos/$env:REPO/releases/tags/$env:TAG" --jq .body) -join "`n"
+if ($LASTEXITCODE -ne 0) { exit 1 }
+if ($body -eq 'null') { $body = '' }
+$existingLines = $body -split "`r?`n"
+$today = (Get-Date).ToUniversalTime().ToString('yyyy-MM-dd')
+
+$lines = @("Current $env:APP_NAME installers. Each file is replaced when a new version for its platform is published.", '')
+foreach ($entry in @(@("$fileBase-m1.dmg", 'macOS, Apple silicon'), @("$fileBase-intel.dmg", 'macOS, Intel'), @("$fileBase.msi", 'Windows'))) {
+    $name = $entry[0]; $label = $entry[1]
+    if ($name -eq $fileName) {
+        if ($version) { $lines += "- ${name}: $label. Version $version, uploaded $today." }
+        else { $lines += "- ${name}: $label. Version not recorded, uploaded $today." }
+    } else {
+        $existing = $existingLines | Where-Object { $_.StartsWith("- ${name}:") } | Select-Object -First 1
+        if ($existing) { $lines += $existing } else { $lines += "- ${name}: $label. Not published yet." }
+    }
+}
+
+$notesFile = [IO.Path]::GetTempFileName()
+[IO.File]::WriteAllText($notesFile, ($lines -join "`n") + "`n")
+& gh release edit $env:TAG --repo $env:REPO --notes-file $notesFile | Out-Null
+$code = $LASTEXITCODE
+Remove-Item $notesFile -ErrorAction SilentlyContinue
+exit $code
