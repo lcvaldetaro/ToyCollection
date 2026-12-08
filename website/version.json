@@ -2,7 +2,7 @@
   "versionName": "3.0.42",
   "versionCodeMac": 2424,
   "versionCodeWindows": 2425,
-  "urlMacIntel": "https://gepetto.club/database/toydatabasemanager-intel.dmg",
-  "urlMacM1": "https://gepetto.club/database/toydatabasemanager-m1.dmg",
-  "urlWindows": "https://gepetto.club/database/toydatabasemanager.msi"
+  "urlMacIntel": "https://github.com/lcvaldetaro/ToyCollection/releases/download/toydatabase-current/toydatabasemanager-intel.dmg",
+  "urlMacM1": "https://github.com/lcvaldetaro/ToyCollection/releases/download/toydatabase-current/toydatabasemanager-m1.dmg",
+  "urlWindows": "https://github.com/lcvaldetaro/ToyCollection/releases/download/toydatabase-current/toydatabasemanager.msi"
 }
