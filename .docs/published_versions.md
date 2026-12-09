@@ -11,6 +11,6 @@ Not released yet
 ## Desktop Mac Apple Silicon
 243
 ## Desktop Windows
-242
+243
 ## Web
 Not available yet
