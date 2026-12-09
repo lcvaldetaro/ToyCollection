@@ -19,8 +19,7 @@ expect fun createToyHttpClient(block: io.ktor.client.HttpClientConfig<*>.() -> U
 
 /**
  * Fallback badge image with [text] (toy reference number or maker name) for toys and makers without a photo.
- * Defaults are the same as club.gepetto.composeutils.textAsBitmap. On iOS gepetto-utils returns a 1x1 image,
- * so iOS draws the text with Skia itself (iOS plan BUG-001).
+ * Delegates to club.gepetto.composeutils.textAsBitmap across all platforms (gepetto-utils 2.1.5+).
  */
 expect fun renderTextBitmap(
     text: String,

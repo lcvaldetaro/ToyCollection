@@ -1,7 +1,7 @@
 {
-  "versionName": "3.0.42",
-  "versionCodeMac": 2424,
-  "versionCodeWindows": 2425,
+  "versionName": "3.0.43",
+  "versionCodeMac": 2434,
+  "versionCodeWindows": 2435,
   "urlMacIntel": "https://github.com/lcvaldetaro/ToyCollection/releases/download/toydatabase-current/toydatabasemanager-intel.dmg",
   "urlMacM1": "https://github.com/lcvaldetaro/ToyCollection/releases/download/toydatabase-current/toydatabasemanager-m1.dmg",
   "urlWindows": "https://github.com/lcvaldetaro/ToyCollection/releases/download/toydatabase-current/toydatabasemanager.msi"

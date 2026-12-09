@@ -9,7 +9,7 @@ Not released yet
 ## Desktop Mac Intel
 242
 ## Desktop Mac Apple Silicon
-242
+243
 ## Desktop Windows
 242
 ## Web

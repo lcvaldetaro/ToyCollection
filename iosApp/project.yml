@@ -12,8 +12,8 @@ packages:
     exactVersion: 0.12.1               # pinned: Package.resolved is not committed
 settings:
   base:
-    MARKETING_VERSION: "3.0.41"        # = versionName in gradle/libs.versions.toml (update on every version bump)
-    CURRENT_PROJECT_VERSION: "2417"    # = CommonConfig.iosVersionCode (versionCode * 10 + 7) (update on every version bump)
+    MARKETING_VERSION: "3.0.43"        # = versionName in gradle/libs.versions.toml (update on every version bump)
+    CURRENT_PROJECT_VERSION: "2437"    # = CommonConfig.iosVersionCode (versionCode * 10 + 7) (update on every version bump)
     CODE_SIGN_STYLE: Automatic
     SWIFT_VERSION: "5.0"               # Swift 6 strict concurrency rejects Kotlin closures in Task.detached
 configFiles:
