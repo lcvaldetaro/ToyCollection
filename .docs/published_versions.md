@@ -1,5 +1,5 @@
 ## Android Mobile Production
-242
+245
 ## Android Mobile Testing
 245
 ## iOS Mobile Production
@@ -11,6 +11,6 @@ Not released yet
 ## Desktop Mac Apple Silicon
 243
 ## Desktop Windows
-243
+245
 ## Web
 Not available yet
