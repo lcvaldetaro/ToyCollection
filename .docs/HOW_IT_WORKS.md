@@ -124,7 +124,7 @@ The database version is tracked using `PRAGMA user_version` (current: `DATABASE_
 - **Version 6**: Ensured non-empty default titles for all pre-populated categories.
 - **Version 7**: Added column `icon` to table `category_settings`.
 - **Version 8**: Backfilled default vector icon names (`car`, `train`, `build`, `category`) into `category_settings`.
-- **Version 9**: Seeded default `base_url` (`https://gepetto.club/database/`, matching Toy Collection's default) into `app_settings`.
+- **Version 9**: Seeded default `base_url` into `app_settings` (`INSERT OR IGNORE`). The value is `DEFAULT_REMOTE_BASE_URL`, now `http://valdetaro.com/database/` (was `https://gepetto.club/database/` before 2026-12). Existing values are never changed.
 
 ### Core Database Tables
 
@@ -338,7 +338,9 @@ Restoring a collection follows a strict sequence:
 ## 6. Remote Synchronization Subsystems
 
 ### The Base URL Configuration (`base_url`)
-The **Base URL** setting (configured under **Settings** $\rightarrow$ **Remote Web Synchronization**, stored in `app_settings` with the key `'base_url'`, and defaulting to `https://gepetto.club/database/`, identical to the Toy Collection companion app) defines the root HTTP/HTTPS web address hosting published collection assets and JSON database backups.
+The **Base URL** setting (field **Base URL**, configured under **Settings -> Server Sync -> Web Synchronization**, stored in `app_settings` with the key `'base_url'`, and defaulting to `http://valdetaro.com/database/`, the constant `DEFAULT_REMOTE_BASE_URL` in `utils/DefaultBaseUrl.kt`) defines the root HTTP/HTTPS web address hosting published collection assets and JSON database backups. On Web, the default is the page origin followed by `/database/`. A value already stored by an older version is kept.
+
+The desktop update check does not use the Base URL. It always reads `https://gepetto.club/database/version.json` (`DesktopUpdater.DEFAULT_UPDATE_JSON_URL`).
 
 The application uses the Base URL for two distinct operations:
 

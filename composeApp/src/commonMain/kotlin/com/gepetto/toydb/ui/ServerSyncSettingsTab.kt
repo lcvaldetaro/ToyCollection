@@ -850,7 +850,7 @@ fun BaseUrlSettingsCard(
                 value = baseUrl,
                 onValueChange = onBaseUrlChange,
                 label = { Text(stringResource(Res.string.base_url_label)) },
-                placeholder = { Text(stringResource(Res.string.base_url_placeholder)) },
+                placeholder = { Text(DEFAULT_REMOTE_BASE_URL) },
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true,
                 colors = OutlinedTextFieldDefaults.colors(

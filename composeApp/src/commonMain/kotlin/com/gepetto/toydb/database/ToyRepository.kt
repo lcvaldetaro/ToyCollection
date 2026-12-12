@@ -625,7 +625,9 @@ class ToyRepository(val db: ToyDatabase) {
 
     fun getBaseUrlSetting(): String {
         val setting = getAppSetting("base_url") ?: return getDefaultBaseUrlSetting()
-        if (com.gepetto.toydb.utils.isWebPlatform() && setting == "https://gepetto.club/database/") {
+        if (com.gepetto.toydb.utils.isWebPlatform() &&
+            (setting == com.gepetto.toydb.utils.DEFAULT_REMOTE_BASE_URL || setting == "https://gepetto.club/database/")
+        ) {
             return getDefaultBaseUrlSetting()
         }
         return setting

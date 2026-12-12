@@ -1,6 +1,7 @@
 package com.gepetto.toydb.database
 
 import club.gepetto.GcLog
+import com.gepetto.toydb.utils.DEFAULT_REMOTE_BASE_URL
 import kotlinx.serialization.Serializable
 
 const val DATABASE_VERSION = 9
@@ -205,7 +206,7 @@ val CREATE_SCHEMA_SQL_LIST = listOf(
     """.trimIndent(),
 
     """
-    INSERT OR IGNORE INTO app_settings (key, value) VALUES ('base_url', 'https://gepetto.club/database/');
+    INSERT OR IGNORE INTO app_settings (key, value) VALUES ('base_url', '$DEFAULT_REMOTE_BASE_URL');
     """.trimIndent()
 )
 
@@ -297,7 +298,7 @@ fun runMigration(db: ToyDatabase, version: Int) {
             db.execute("UPDATE category_settings SET icon = 'build' WHERE category = 'kit' AND icon = 'category'")
         }
         9 -> {
-            db.execute("INSERT OR IGNORE INTO app_settings (key, value) VALUES ('base_url', 'https://gepetto.club/database/')")
+            db.execute("INSERT OR IGNORE INTO app_settings (key, value) VALUES ('base_url', '$DEFAULT_REMOTE_BASE_URL')")
         }
     }
 }

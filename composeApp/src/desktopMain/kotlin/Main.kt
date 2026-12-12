@@ -135,9 +135,9 @@ fun main(args: Array<String>) {
             val coroutineScope = rememberCoroutineScope()
 
             LaunchedEffect(Unit) {
-                val updateUrl = repository.getBaseUrlSetting().trimEnd('/') + "/version.json"
+                GcLog.d("ToyDbMain: Checking for desktop updates at ${DesktopUpdater.DEFAULT_UPDATE_JSON_URL}")
                 val info = withContext(Dispatchers.IO) {
-                    DesktopUpdater.checkForUpdates(updateUrl)
+                    DesktopUpdater.checkForUpdates(DesktopUpdater.DEFAULT_UPDATE_JSON_URL)
                 }
                 val currentVersionCode = GcAppInfo.versionCode ?: 0L
                 if (info != null && info.isNewerThan(currentVersionCode)) {

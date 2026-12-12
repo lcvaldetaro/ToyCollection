@@ -11,7 +11,7 @@ expect fun userHomeDirectory(): String?
 /** True only on the browser (wasmJs) target. */
 expect fun isWebPlatform(): Boolean
 
-/** Default base URL for database synchronization. On Web, resolves to origin + /database/. */
+/** Default base URL for database synchronization. Returns DEFAULT_REMOTE_BASE_URL, except on Web, where it resolves to origin + /database/. */
 expect fun getDefaultBaseUrl(): String
 
 /** Platform HTTP client configured to support server cipher suites on desktop, android, and web. */

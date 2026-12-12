@@ -11,7 +11,7 @@ actual fun userHomeDirectory(): String? = System.getProperty("user.home")
 
 actual fun isWebPlatform(): Boolean = false
 
-actual fun getDefaultBaseUrl(): String = "https://gepetto.club/database/"
+actual fun getDefaultBaseUrl(): String = DEFAULT_REMOTE_BASE_URL
 
 fun enableTlsRsaSuitesIfNeeded() {
     try {

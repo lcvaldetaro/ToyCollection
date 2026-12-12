@@ -49,7 +49,7 @@ object HtmlSyncService {
         return withContext(club.gepetto.utils.ioDispatcher) {
             CollectionWriteLock.mutex.withLock {
                 try {
-                    GcLog.d(TAG, "Starting HTML Sync check. Base URL: $baseUrl")
+                    GcLog.d("$TAG: Starting HTML Sync check. Base URL: $baseUrl")
                 // 1. Download category_settings.json
                 val catSettingsUrl = if (baseUrl.endsWith("/")) "${baseUrl}category_settings.json" else "$baseUrl/category_settings.json"
                 val catResponse = client.get(catSettingsUrl)

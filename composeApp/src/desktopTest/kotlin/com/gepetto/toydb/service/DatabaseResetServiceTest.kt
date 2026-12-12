@@ -2,6 +2,7 @@ package com.gepetto.toydb.service
 
 import com.gepetto.toydb.database.DesktopToyDatabase
 import com.gepetto.toydb.database.ToyRepository
+import com.gepetto.toydb.utils.DEFAULT_REMOTE_BASE_URL
 import java.io.File
 import java.nio.file.Files
 import kotlin.test.*
@@ -177,6 +178,6 @@ class DatabaseResetServiceTest {
 
         // Explicitly set to null (key removed)
         db.execute("DELETE FROM app_settings WHERE key = 'base_url'")
-        assertEquals("https://gepetto.club/database/", repo.getBaseUrlSetting(), "When key is missing, should return default URL")
+        assertEquals(DEFAULT_REMOTE_BASE_URL, repo.getBaseUrlSetting(), "When key is missing, should return default URL")
     }
 }

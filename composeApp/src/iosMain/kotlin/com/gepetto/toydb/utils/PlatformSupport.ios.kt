@@ -12,7 +12,7 @@ actual fun userHomeDirectory(): String? = NSHomeDirectory()
 
 actual fun isWebPlatform(): Boolean = false
 
-actual fun getDefaultBaseUrl(): String = "https://gepetto.club/database/"
+actual fun getDefaultBaseUrl(): String = DEFAULT_REMOTE_BASE_URL
 
 actual fun createToyHttpClient(block: io.ktor.client.HttpClientConfig<*>.() -> Unit): io.ktor.client.HttpClient {
     return club.gepetto.composeutils.createPlatformHttpClient(block)
