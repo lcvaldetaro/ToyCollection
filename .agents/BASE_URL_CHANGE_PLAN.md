@@ -9,7 +9,7 @@
 - add a line to the change log (section 7) for every change to this plan,
 - add every bug or surprise to the issue log (section 8), with its resolution.
 
-Read `~/valdetaro/.agents/AGENTS.md` before you start. Its rules apply (no commits, no staging, `./gradlew` only, no `assemble`, no LaTeX in docs, ASD-STE100 for user docs).
+Read `~/valdetaro/.agents/AGENTS.md` and `~/valdetaro/ToyCollection/.agents/AGENTS.md` before you start. Their rules apply (no commits, no staging, `./gradlew` only, no `assemble`, no LaTeX in docs, ASD-STE100 for user docs). Note: Owner decision D5 intentionally supersedes the generic string-resource rule in `ToyCollection/.agents/AGENTS.md` for the non-translatable `DEFAULT_REMOTE_BASE_URL` placeholder.
 
 ---
 
@@ -29,7 +29,6 @@ The default base URL that the app uses to download the toy collection (JSON file
 
 ### 1.3 Out of scope
 - `composeApp/src/wasmJsMain/kotlin/com/gepetto/toydb/utils/PlatformSupport.wasmJs.kt` (web default is `<page origin>/database/`; its gepetto.club fallback stays).
-- The web special case in `ToyRepository.getBaseUrlSetting()` (`ToyRepository.kt:628`). It compares against the **old** URL on purpose and stays as it is.
 - `README.md` web hosting section (lines 48-51).
 - `DesktopUpdater.kt` and `DesktopUpdaterTest.kt`.
 - Historical plans in `.artifacts/` (they record history; do not edit).
@@ -43,8 +42,9 @@ The default base URL that the app uses to download the toy collection (JSON file
 ### 2.1 Where the value comes from
 `ToyRepository.getBaseUrlSetting()` (`composeApp/src/commonMain/kotlin/com/gepetto/toydb/database/ToyRepository.kt:626`):
 1. If `app_settings` has no `base_url` key → returns `getDefaultBaseUrl()` (platform `expect/actual`).
-2. If the key holds `""` → returns `""` (sync disabled by "Reset database"; see `.artifacts/RESET_DB_PLAN.md`, BUG-001).
-3. Otherwise → returns the stored value.
+2. On Web (`isWebPlatform()`), if the stored value equals the uncustomized DB seed (`DEFAULT_REMOTE_BASE_URL` or legacy `"https://gepetto.club/database/"`) → returns `getDefaultBaseUrl()` (`<page origin>/database/`). This guard is required because `WasmToyDatabase.open()` (`WasmDatabase.wasmJs.kt:177-181`) also unpacks `default_toydb.db` and runs `Database.kt` migration 9 (`commonMain`).
+3. If the key holds `""` → returns `""` (sync disabled by "Reset database"; see `.artifacts/RESET_DB_PLAN.md`, BUG-001).
+4. Otherwise → returns the stored value.
 
 ### 2.2 How a new install gets its `base_url` (CRITICAL)
 - All platforms copy the bundled database `composeApp/src/commonMain/composeResources/files/default_toydb.db` on first install (Desktop `Main.kt:66`, Android `AppMainActivity.kt:61`, iOS `Main.kt:76`, Web `WasmDatabase.wasmJs.kt:177`).
@@ -76,7 +76,7 @@ Do not change these files. If a platform blocks `http` during testing, log it in
 |---|---|---|---|
 | `commonMain/.../database/Database.kt` | 208 | schema seed | Task 2 |
 | `commonMain/.../database/Database.kt` | 300 | migration 9 seed | Task 2 |
-| `commonMain/.../database/ToyRepository.kt` | 628 | web special case (old URL) | **No change** (1.3) |
+| `commonMain/.../database/ToyRepository.kt` | 628 | web DB-seed guard (check new constant + keep old URL) | Task 2 |
 | `androidMain/.../utils/PlatformSupport.kt` | 11 | `getDefaultBaseUrl()` | Task 1 |
 | `desktopMain/.../utils/PlatformSupport.kt` | 14 | `getDefaultBaseUrl()` | Task 1 |
 | `iosMain/.../utils/PlatformSupport.ios.kt` | 15 | `getDefaultBaseUrl()` | Task 1 |
@@ -93,6 +93,7 @@ Do not change these files. If a platform blocks `http` during testing, log it in
 - **One constant** in common code: `DEFAULT_REMOTE_BASE_URL = "http://valdetaro.com/database/"` in `commonMain/kotlin/com/gepetto/toydb/utils/PlatformSupport.kt`.
 - Android, Desktop and iOS `getDefaultBaseUrl()` return this constant.
 - `Database.kt` seed and migration 9 use the constant through string interpolation.
+- `ToyRepository.getBaseUrlSetting()` checks both `DEFAULT_REMOTE_BASE_URL` and legacy `"https://gepetto.club/database/"` in its `isWebPlatform()` branch so Web continues resolving uncustomized DB seeds to `<page origin>/database/` without touching `wasmJsMain`.
 - The settings field placeholder shows the constant. The `base_url_placeholder` string resource is deleted from all 6 `strings.xml` files.
   - Reason: a URL is not text to translate, and 6 identical copies break D5.
   - The string resource cannot be the single source: `getString()` is a `suspend` function, but `getBaseUrlSetting()` and the database seed are normal functions (`getBaseUrlSetting()` is called inside `remember {}`).
@@ -120,39 +121,58 @@ Do not change these files. If a platform blocks `http` during testing, log it in
    (All files are in package `com.gepetto.toydb.utils`, so no import is needed.)
 5. Do not touch the wasmJs file.
 
-### Task 2: Use the constant in the database seeds
-File: `composeApp/src/commonMain/kotlin/com/gepetto/toydb/database/Database.kt`
-1. Add `import com.gepetto.toydb.utils.DEFAULT_REMOTE_BASE_URL`.
-2. Line 208 (inside `CREATE_SCHEMA_SQL_LIST`), change the raw string to:
-   ```kotlin
-   """
-   INSERT OR IGNORE INTO app_settings (key, value) VALUES ('base_url', '$DEFAULT_REMOTE_BASE_URL');
-   """.trimIndent()
-   ```
-3. Line 300 (migration `9 ->`), change to:
-   ```kotlin
-   db.execute("INSERT OR IGNORE INTO app_settings (key, value) VALUES ('base_url', '$DEFAULT_REMOTE_BASE_URL')")
-   ```
-   Keep `INSERT OR IGNORE`. Section 2.3 explains why this is not a user migration.
-4. Do **not** change `DATABASE_VERSION` and do **not** add migration 10 (D2).
+### Task 2: Use the constant in the database seeds and Web seed guard
+1. File: `composeApp/src/commonMain/kotlin/com/gepetto/toydb/database/Database.kt`
+   - Add `import com.gepetto.toydb.utils.DEFAULT_REMOTE_BASE_URL`.
+   - Line 208 (inside `CREATE_SCHEMA_SQL_LIST`), change the raw string to:
+     ```kotlin
+     """
+     INSERT OR IGNORE INTO app_settings (key, value) VALUES ('base_url', '$DEFAULT_REMOTE_BASE_URL');
+     """.trimIndent()
+     ```
+   - Line 300 (migration `9 ->`), change to:
+     ```kotlin
+     db.execute("INSERT OR IGNORE INTO app_settings (key, value) VALUES ('base_url', '$DEFAULT_REMOTE_BASE_URL')")
+     ```
+     Keep `INSERT OR IGNORE`. Section 2.3 explains why this is not a user migration.
+   - Do **not** change `DATABASE_VERSION` and do **not** add migration 10 (D2).
+2. File: `composeApp/src/commonMain/kotlin/com/gepetto/toydb/database/ToyRepository.kt`, line 628 (`getBaseUrlSetting()`):
+   - Change the `isWebPlatform()` condition so both newly seeded Web DBs and existing browser `IndexedDB` snapshots with the old seed resolve to `getDefaultBaseUrlSetting()`:
+     ```kotlin
+     if (com.gepetto.toydb.utils.isWebPlatform() &&
+         (setting == com.gepetto.toydb.utils.DEFAULT_REMOTE_BASE_URL || setting == "https://gepetto.club/database/")
+     ) {
+         return getDefaultBaseUrlSetting()
+     }
+     ```
 
-### Task 3: Pin the desktop updater URL
-File: `composeApp/src/desktopMain/kotlin/Main.kt`, around line 138.
-1. Replace
+### Task 3: Pin the desktop updater URL and fix sync/updater URL logging
+1. File: `composeApp/src/desktopMain/kotlin/Main.kt`, around line 138. Replace:
    ```kotlin
    val updateUrl = repository.getBaseUrlSetting().trimEnd('/') + "/version.json"
    val info = withContext(Dispatchers.IO) {
        DesktopUpdater.checkForUpdates(updateUrl)
    }
    ```
-   with
+   with:
    ```kotlin
+   GcLog.d("ToyDbMain: Checking for desktop updates at ${DesktopUpdater.DEFAULT_UPDATE_JSON_URL}")
    val info = withContext(Dispatchers.IO) {
        DesktopUpdater.checkForUpdates(DesktopUpdater.DEFAULT_UPDATE_JSON_URL)
    }
    ```
-2. If `repository` is now unused in `main`, check before you remove it. It is probably still used elsewhere in `Main.kt`.
-3. Note for the owner (put it in the final report): before this change, a user with a custom base URL got updates from `<custom URL>/version.json`. After this change all desktop users check gepetto.club. This matches D3.
+   (Important: `GcLog.d(message, vararg args)` has no `tag` parameter — always pass a single string, never `GcLog.d(tag, msg)`. `DesktopUpdater.checkForUpdates` logs nothing on HTTP 200, so this log line makes Task 7.7 verifiable.)
+2. Keep `val repository = remember { ToyRepository(database) }` at `Main.kt:119`: it is still used at `Main.kt:120` (`repository.getAppTitleSetting()`).
+3. File: `composeApp/src/commonMain/kotlin/com/gepetto/toydb/service/HtmlSyncService.kt`, line 52. Replace:
+   ```kotlin
+   GcLog.d(TAG, "Starting HTML Sync check. Base URL: $baseUrl")
+   ```
+   with:
+   ```kotlin
+   GcLog.d("$TAG: Starting HTML Sync check. Base URL: $baseUrl")
+   ```
+   (Previously `TAG` was treated as a `String.format` pattern with no `%s`, silently dropping the message and URL; see `ISS-003` in section 8.)
+4. Note for the owner (put it in the final report): before this change, a user with a custom base URL got updates from `<custom URL>/version.json`. After this change all desktop users check gepetto.club. This matches D3.
 
 ### Task 4: Placeholder from the constant; delete the string resource
 1. `composeApp/src/commonMain/kotlin/com/gepetto/toydb/ui/ServerSyncSettingsTab.kt:853`:
@@ -167,17 +187,26 @@ File: `composeApp/src/desktopMain/kotlin/Main.kt`, around line 138.
    - `.../values-it/strings.xml`
    - `.../values-pt/strings.xml`
 3. Confirm there is no other use: `grep -rn base_url_placeholder composeApp/src iosApp` must return nothing.
-4. If the owner rejects deleting the resource, the alternative is: keep the resource and set its value to `http://valdetaro.com/database/` in all 6 files. Log the decision in section 7.
 
 ### Task 5: Tests (`composeApp/src/desktopTest`)
 Use `kotlin.test`; test methods start with `test`; restore state in `try/finally` (AGENTS.md rule 5).
 1. `service/DatabaseResetServiceTest.kt:180`: replace the literal `"https://gepetto.club/database/"` with `DEFAULT_REMOTE_BASE_URL` (import `com.gepetto.toydb.utils.DEFAULT_REMOTE_BASE_URL`). Leave line 104 as it is: it stores a value on purpose as test data.
 2. New file `composeApp/src/desktopTest/kotlin/com/gepetto/toydb/database/DefaultBaseUrlTest.kt`, class `DefaultBaseUrlTest`. Use a temporary directory and `DesktopToyDatabase(path)` like `DatabaseResetServiceTest.withTestEnvironment`, and delete the directory in `finally`. Tests:
    - `testDefaultRemoteBaseUrlValue`: `assertEquals("http://valdetaro.com/database/", DEFAULT_REMOTE_BASE_URL)` and `assertEquals(DEFAULT_REMOTE_BASE_URL, getDefaultBaseUrl())`.
+   - `testDesktopUpdaterDefaultUrlUnchanged` (covers D3): `assertEquals("https://gepetto.club/database/version.json", DesktopUpdater.DEFAULT_UPDATE_JSON_URL)`.
    - `testFreshDatabaseSeedsNewUrl`: new empty database file → `ToyRepository(db).getBaseUrlSetting()` equals the new URL, and the raw row `SELECT value FROM app_settings WHERE key='base_url'` equals the new URL.
-   - `testBundledDatabaseUpgradeSeedsNewUrl` (covers section 2.2): copy `composeApp/src/commonMain/composeResources/files/default_toydb.db` to the temp dir (desktop tests run with the module dir as working dir; if the relative path fails, log it in section 8 and find the path through `System.getProperty("user.dir")`). Open it with `DesktopToyDatabase(path)` (this runs migrations 2 → 9), then check that `base_url` equals the new URL.
+   - `testBundledDatabaseUpgradeSeedsNewUrl` (covers section 2.2): `:composeApp:desktopTest` runs with `composeApp/` as `user.dir` (while IDE runs may use `ToyCollection/`), so resolve `default_toydb.db` via:
+     ```kotlin
+     val bundledDb = listOf(
+         File("src/commonMain/composeResources/files/default_toydb.db"),
+         File("composeApp/src/commonMain/composeResources/files/default_toydb.db")
+     ).firstOrNull { it.exists() }
+     assertNotNull(bundledDb, "default_toydb.db not found from user.dir=${System.getProperty("user.dir")}")
+     ```
+     Copy `bundledDb` to the temp dir, open it with `DesktopToyDatabase(path)` (runs migrations 2 → 9), assert `PRAGMA user_version` equals `DATABASE_VERSION` (`9`), and assert both `ToyRepository(db).getBaseUrlSetting()` and the raw `app_settings` row equal `DEFAULT_REMOTE_BASE_URL`.
    - `testExistingOldUrlIsNotMigrated` (covers D2): create a database, set `base_url` to `https://gepetto.club/database/`, close it, open it again (runs `checkUpgrade`), and assert the value is still `https://gepetto.club/database/`.
    - `testCustomUrlIsNotChanged`: same as above with `https://example.com/toys/`.
+   - `testEmptyBaseUrlIsNotChangedOnReopen`: create a database, set `base_url` to `""` (the post-"Reset Database to Defaults" state), close it, open it again, and assert `ToyRepository(db).getBaseUrlSetting()` is still `""`.
    `DesktopToyDatabase` calls `checkUpgrade(this)` in its constructor (`composeApp/src/desktopMain/kotlin/com/gepetto/toydb/database/DesktopDatabase.kt:34`, verified 2026-12-12). So opening the file runs the migrations; do not call `checkUpgrade` a second time.
 3. Do not change `DesktopUpdaterTest.kt` or `BackupRestoreServiceTest.kt`. They must still pass.
 
@@ -185,9 +214,9 @@ Use `kotlin.test`; test methods start with `test`; restore state in `try/finally
 Use plain text or Unicode arrows only. No LaTeX (AGENTS.md rule 16).
 1. Line 127 (migration list): change to
    `- **Version 9**: Seeded default `base_url` into `app_settings` (`INSERT OR IGNORE`). The value is `DEFAULT_REMOTE_BASE_URL`, now `http://valdetaro.com/database/` (was `https://gepetto.club/database/` before 2026-12). Existing values are never changed.`
-2. Line 341: replace `**Settings** $\rightarrow$ **Remote Web Synchronization**` with the real path. The card title string is `html_sync_title` = "Web Synchronization", in the Server Sync settings tab (`ServerSyncSettingsTab.kt`). Check the tab label string in `strings.xml` and in the settings navigation before you write it (AGENTS.md rule 16, never invent menu names). Change the default to `http://valdetaro.com/database/` (constant `DEFAULT_REMOTE_BASE_URL` in `utils/PlatformSupport.kt`). Remove "identical to the Toy Collection companion app". Add: "On Web, the default is the page origin followed by `/database/`. A value already stored by an older version is kept."
+2. Line 341: replace `**Settings** $\rightarrow$ **Remote Web Synchronization**` with the verified UI path **`Settings -> Server Sync -> Web Synchronization`** (field **Base URL**; verified against `SettingsScreen.kt:32`, `ServerSyncSettingsTab.kt:842,852`, and `values/strings.xml:85,279,280,290`). Change the default to `http://valdetaro.com/database/` (constant `DEFAULT_REMOTE_BASE_URL` in `utils/PlatformSupport.kt`). Remove "identical to the Toy Collection companion app". Add: "On Web, the default is the page origin followed by `/database/`. A value already stored by an older version is kept."
 3. In the same section, add a short paragraph: "The desktop update check does not use the Base URL. It always reads `https://gepetto.club/database/version.json` (`DesktopUpdater.DEFAULT_UPDATE_JSON_URL`)."
-4. Search the rest of `.docs/` for `gepetto.club/database` and fix only text that describes the current default base URL: `grep -rn "gepetto.club/database" .docs`.
+4. Search the rest of `.docs/` for `gepetto.club/database` and confirm no other lines describe the current default base URL: `grep -rn "gepetto.club/database" .docs`.
 
 ### Task 7: Build and verify
 Run each command from `~/valdetaro/ToyCollection`. Use `./gradlew`. Do not run `assemble` and do not build installers.
@@ -195,17 +224,21 @@ Run each command from `~/valdetaro/ToyCollection`. Use `./gradlew`. Do not run `
 2. `./gradlew :composeApp:compileKotlinDesktop`
 3. `./gradlew :composeApp:assembleDebug` (Android debug only)
 4. `./gradlew :composeApp:compileKotlinWasmJs` (web must still compile, even though it is out of scope)
-5. `./gradlew :composeApp:linkDebugFrameworkIosSimulatorArm64` (can take 10-20 min the first time; run it in the background; do not run `xcodebuild` at the same time)
+5. iOS compile, link, and unit tests (first framework link can take 10-20 min; set generous timeouts and do not run `xcodebuild` at the same time):
+   - `./gradlew :composeApp:compileKotlinIosArm64`
+   - `./gradlew :composeApp:linkDebugFrameworkIosSimulatorArm64`
+   - `./gradlew :composeApp:iosSimulatorArm64Test`
 6. Grep checks:
-   - `grep -rn "gepetto.club/database" composeApp/src --include='*.kt' --include='*.xml'` → only `ToyRepository.kt:628`, `PlatformSupport.wasmJs.kt`, `DesktopUpdater.kt`, and test files.
-   - `grep -rn "valdetaro.com/database" composeApp/src` → only the constant and the new tests.
+   - `grep -rn "gepetto.club/database" composeApp/src --include='*.kt' --include='*.xml'` → only `ToyRepository.kt:628` (legacy Web seed guard), `PlatformSupport.wasmJs.kt`, `DesktopUpdater.kt`, and test files (`DesktopUpdaterTest.kt`, `DatabaseResetServiceTest.kt:104`, `DefaultBaseUrlTest.kt`).
+   - `grep -rn "valdetaro.com/database" composeApp/src` → only `PlatformSupport.kt` (`DEFAULT_REMOTE_BASE_URL`) and `DefaultBaseUrlTest.kt`.
 7. Manual desktop check (fresh install):
-   - Rename the existing desktop database first so the owner's data is safe. Find it with `club.gepetto.utils.getAppDataDir("ToyDatabaseManager")` (`toydb.db`). Rename it to `toydb.db.bak-basurl`. **Put it back after the test**, and write in section 6 that you did.
+   - Confirm no `Gepetto Toy Database Manager` / `MainKt` process is currently running.
+   - Rename the existing desktop database first so the owner's data is safe. Find it in `club.gepetto.utils.getAppDataDir("ToyDatabaseManager")` (on macOS: `~/Library/Application Support/ToyDatabaseManager/toydb.db`). Rename `toydb.db` to `toydb.db.bak-baseurl` (and if `toydb.db-wal` or `toydb.db-shm` exist, rename them alongside `toydb.db`). **Put them back after the test**, and write in section 6 that you did.
    - `./gradlew :composeApp:run`.
-   - In the Server Sync settings tab, the Base URL field shows `http://valdetaro.com/database/`.
-   - The startup sync downloads from valdetaro.com. Check the `GcLog` output of `HtmlSyncService`.
-   - The update check calls `https://gepetto.club/database/version.json` (check the `DesktopUpdater` log).
-   - Close the app, delete the test database, restore `toydb.db.bak-basurl` to `toydb.db`, start the app again, and confirm the owner's base URL is unchanged (D2).
+   - On first launch with a fresh DB, a non-dismissible **Data Folder** setup dialog appears (`ToyDbNavigation.kt:143-188`). Select a **temporary directory** (for example `/tmp/toydb-baseurl-test-data`) — **never** the owner's live data folder.
+   - Confirm stdout/logs show `HtmlSyncService: Starting HTML Sync check. Base URL: http://valdetaro.com/database/` and `ToyDbMain: Checking for desktop updates at https://gepetto.club/database/version.json`, and that startup sync populates the collection on Dashboard.
+   - In `Settings -> Server Sync -> Web Synchronization`, confirm the Base URL field shows `http://valdetaro.com/database/` (and if cleared temporarily without saving, the placeholder shows `http://valdetaro.com/database/`).
+   - Close the app, delete the test `toydb.db` (and any `-wal`/`-shm` files) plus `/tmp/toydb-baseurl-test-data`, restore `toydb.db.bak-baseurl` (and any backed-up `-wal`/`-shm`) to `toydb.db`, start the app again, and confirm the owner's base URL and data folder are unchanged (D2).
 8. Do not stage or commit. Report the list of changed files (`git status --short`) to the owner.
 
 ---
@@ -213,15 +246,15 @@ Run each command from `~/valdetaro/ToyCollection`. Use `./gradlew`. Do not run `
 ## 5. Checklist
 - [ ] Task 0: baseline recorded
 - [ ] Task 1: constant added; Android, Desktop, iOS defaults use it
-- [ ] Task 2: `Database.kt` seed (line 208) and migration 9 (line 300) use the constant; no new migration
-- [ ] Task 3: desktop updater pinned to `DEFAULT_UPDATE_JSON_URL`
+- [ ] Task 2: `Database.kt` seed (line 208) and migration 9 (line 300) use the constant; `ToyRepository.kt:628` Web guard checks both new constant and old seed; no new migration
+- [ ] Task 3: desktop updater pinned to `DEFAULT_UPDATE_JSON_URL` with URL log in `Main.kt`; `HtmlSyncService.kt:52` `GcLog.d` fixed to log Base URL
 - [ ] Task 4: placeholder uses the constant; `base_url_placeholder` removed from 6 files
-- [ ] Task 5: tests updated and added
-- [ ] Task 6: `HOW_IT_WORKS.md` updated, no LaTeX left in the edited lines
+- [ ] Task 5: tests updated and added (including bundled DB upgrade, empty `""` reset preservation, and updater default URL)
+- [ ] Task 6: `HOW_IT_WORKS.md` updated with `Settings -> Server Sync -> Web Synchronization`, no LaTeX left in the edited lines
 - [ ] Task 7.1: desktopTest passes
-- [ ] Task 7.2-7.5: all targets compile
+- [ ] Task 7.2-7.5: all targets compile/link and `iosSimulatorArm64Test` passes
 - [ ] Task 7.6: grep checks pass
-- [ ] Task 7.7: manual desktop check done, owner database restored
+- [ ] Task 7.7: manual desktop check done with temp data folder, owner database restored
 - [ ] Task 7.8: changed files reported; nothing staged or committed
 
 ---
@@ -235,10 +268,13 @@ Run each command from `~/valdetaro/ToyCollection`. Use `./gradlew`. Do not run `
 | Date | Author | Change |
 |---|---|---|
 | 2026-12-12 | Claude | Plan created from owner decisions D1-D5. Includes findings: new installs get `base_url` from migration 9 (section 2.2); the desktop updater URL depends on `base_url` (section 2.4). |
+| 2026-12-12 | Antigravity | Plan reviewed and updated with owner approval: (1) update `ToyRepository.kt:628` Web DB-seed guard so Task 2 does not break Web `<page origin>/database/` resolution; (2) fix `default_toydb.db` relative path lookup in `DefaultBaseUrlTest` and add empty-`base_url` reopen + `DesktopUpdater.DEFAULT_UPDATE_JSON_URL` assertions; (3) fix `HtmlSyncService.kt:52` single-string `GcLog.d` call and add update-URL log in `desktopMain/kotlin/Main.kt` so Task 7.7 log checks work; (4) harden Task 7.7 with temp Data Folder prompt handling and `-wal`/`-shm` backup safety; (5) add `compileKotlinIosArm64` and `iosSimulatorArm64Test` to Task 7.5; (6) pre-fill verified `Settings -> Server Sync -> Web Synchronization` UI path in Task 6.2 and remove Task 4.4 fallback conditional. |
 
 ---
 
 ## 8. Issue and bug log
 | ID | Date | Area | Description | Cause | Resolution / Status |
 |---|---|---|---|---|---|
-| — | — | — | (none yet) | — | — |
+| ISS-001 | 2026-12-12 | `ToyRepository.kt:628` (Web) | Changing `Database.kt` migration 9 to seed `DEFAULT_REMOTE_BASE_URL` while leaving `ToyRepository.kt:628` checking only `"https://gepetto.club/database/"` would make fresh Web sessions return `"http://valdetaro.com/database/"` instead of `<page origin>/database/`. | `WasmToyDatabase.open()` unpacks `default_toydb.db` (`user_version = 1`) and runs `Database.kt` migrations 2→9 on Web too. | **Resolved in plan** (Task 2.2 checks both `DEFAULT_REMOTE_BASE_URL` and `"https://gepetto.club/database/"`). |
+| ISS-002 | 2026-12-12 | `DefaultBaseUrlTest` (Task 5.2) | Relative path `composeApp/src/commonMain/composeResources/files/default_toydb.db` fails under `./gradlew :composeApp:desktopTest`. | Gradle runs `:composeApp:desktopTest` with module directory `composeApp/` as `user.dir`. | **Resolved in plan** (Task 5.2 checks both `src/commonMain/...` and `composeApp/src/commonMain/...` with `assertNotNull`). |
+| ISS-003 | 2026-12-12 | `HtmlSyncService.kt:52` & `DesktopUpdater.kt:89` (Task 7.7) | Task 7.7 log checks could not see either URL: `HtmlSyncService` printed only `[D/HtmlSyncService] HtmlSyncService`, and `DesktopUpdater.checkForUpdates` logged nothing on HTTP 200. | `GcLog.d(message, vararg args)` has no `tag` parameter (`String.format(TAG, msg)` drops `msg` when `TAG` has no `%s`), and `DesktopUpdater` has no success log. | **Resolved in plan** (Task 3 fixes `HtmlSyncService.kt:52` to single-string `GcLog.d("$TAG: ...")` and adds a `GcLog.d` line in `desktopMain/kotlin/Main.kt`). |
