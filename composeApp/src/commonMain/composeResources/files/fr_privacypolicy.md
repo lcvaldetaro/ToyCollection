@@ -1,8 +1,8 @@
 # Politique de confidentialité
 
-La protection de votre vie privée est importante pour nous. Nous espérons que la déclaration suivante vous aidera à comprendre comment notre application traite les informations d'identification personnelle (« PII ») que vous pouvez occasionnellement nous fournir via Internet (la plateforme Google Play).
+La protection de votre vie privée est importante pour nous. Nous espérons que la déclaration suivante vous aidera à comprendre comment notre application traite les informations d'identification personnelle (« PII ») que vous pouvez occasionnellement nous fournir via Internet ou via une boutique d'applications.
 
-Nous ne collectons aucune PII de votre part lorsque vous téléchargez nos applications Android. Plus précisément, nous n'exigeons pas que les utilisateurs s'inscrivent avant de télécharger l'application, et nous ne suivons pas les visites des utilisateurs sur notre application ; nous n'avons même pas de serveur pour stocker ces PII.
+Nous ne collectons aucune PII de votre part lorsque vous téléchargez ou utilisez nos applications. Plus précisément, nous n'exigeons pas que les utilisateurs s'inscrivent avant de télécharger l'application, et nous ne suivons pas les visites des utilisateurs sur notre application ; nous n'avons même pas de serveur pour stocker ces PII.
 
 ## Informations que nous collectons
 

@@ -1,8 +1,8 @@
 # Informativa sulla Privacy
 
-Proteggere la tua privacy è importante per noi. Speriamo che la seguente dichiarazione ti aiuti a capire come la nostra app gestisce le informazioni di identificazione personale ("PII") che potresti occasionalmente fornirci via Internet (la piattaforma Google Play).
+Proteggere la tua privacy è importante per noi. Speriamo che la seguente dichiarazione ti aiuti a capire come la nostra app gestisce le informazioni di identificazione personale ("PII") che potresti occasionalmente fornirci via Internet o tramite qualsiasi app store.
 
-Non raccogliamo alcuna PII da te quando scarichi le nostre applicazioni Android. Per essere precisi, non richiediamo ai consumatori di registrarsi prima di scaricare l'applicazione, né teniamo traccia delle visite dei consumatori alla nostra applicazione; non abbiamo nemmeno un server per memorizzare tali PII.
+Non raccogliamo alcuna PII da te quando scarichi o utilizzi le nostre applicazioni. Per essere precisi, non richiediamo ai consumatori di registrarsi prima di scaricare l'applicazione, né teniamo traccia delle visite dei consumatori alla nostra applicazione; non abbiamo nemmeno un server per memorizzare tali PII.
 
 ## Informazioni che raccogliamo
 
