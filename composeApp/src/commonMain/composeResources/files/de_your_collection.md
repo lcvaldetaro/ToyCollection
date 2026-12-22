@@ -3,6 +3,10 @@
 Nach der Erstinstallation ist diese Anwendung mit Gepettos Spielzeugsammlung verbunden.
 Befolgen Sie diese Schritte, um die Verbindung zu Gepettos Sammlung zu trennen und Ihre eigene Sammlung zu verwalten.
 
+<!-- !web -->
+**Wichtig**: Führen Sie Schritt 1 aus, bevor Sie eigene Spielzeuge hinzufügen. Solange die App mit Gepettos Sammlung verbunden ist, ersetzt jede Aktualisierung vom Server die Spielzeuge, Hersteller und Kategorien auf diesem Gerät durch die Kopie des Servers. Alles, was Sie hinzugefügt haben, wird gelöscht.
+<!-- /!web -->
+
 ---
 
 ### Schritt 1: Datenbank auf Standard zurücksetzen
@@ -22,7 +26,7 @@ Befolgen Sie diese Schritte, um die Verbindung zu Gepettos Sammlung zu trennen u
 
 ### Schritt 2: Datenordner konfigurieren (Nur Desktop)
 - **Desktop**: Öffnen Sie in den **Einstellungen** die Registerkarte **Allgemein** und wählen Sie Ihren lokalen **Datenordner**. Ihre Spielzeugfotos und Sicherungsdateien werden in diesem Ordner gespeichert.
-- **Android und iOS**: Die Anwendung verwaltet den Datenspeicher automatisch. Sie müssen keinen Ordner konfigurieren.
+- **Smartphone und Tablet**: Die Anwendung verwaltet den Datenspeicher automatisch. Sie müssen keinen Ordner konfigurieren.
 
 ---
 

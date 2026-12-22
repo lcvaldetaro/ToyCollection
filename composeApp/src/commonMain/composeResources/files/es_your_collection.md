@@ -3,6 +3,10 @@
 Al instalar esta aplicación por primera vez, se conecta a la Colección de Juguetes de Gepetto.
 Siga estos pasos para desconectarse de la colección de Gepetto y administrar su propia colección personal.
 
+<!-- !web -->
+**Importante**: Realice el Paso 1 antes de agregar sus propios juguetes. Mientras la aplicación está conectada a la colección de Gepetto, cada actualización del servidor reemplaza los juguetes, los fabricantes y las categorías de este dispositivo por la copia del servidor. Todo lo que haya agregado se elimina.
+<!-- /!web -->
+
 ---
 
 ### Paso 1: Restablecer la Base de Datos a los Valores Iniciales
@@ -22,7 +26,7 @@ Siga estos pasos para desconectarse de la colección de Gepetto y administrar su
 
 ### Paso 2: Configurar Su Carpeta de Datos (Solo Desktop)
 - **Desktop**: En **Configuración**, abra la pestaña **General** y seleccione su **Carpeta de Datos** local. Sus fotos de juguetes y archivos de copia de seguridad se guardarán en esta carpeta.
-- **Android e iOS**: La aplicación administra el almacenamiento de datos automáticamente. No es necesario configurar una carpeta.
+- **Teléfono y tableta**: La aplicación administra el almacenamiento de datos automáticamente. No es necesario configurar una carpeta.
 
 ---
 

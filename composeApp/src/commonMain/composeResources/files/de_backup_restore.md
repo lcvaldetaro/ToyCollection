@@ -4,6 +4,9 @@ Sichern Sie Ihre Sammlungsdaten mit vollständigen Archiv-Sicherungen.
 ### Sammlung sichern
 - Speichert Ihre gesamte Sammlung – alle Spielzeuge, Hersteller, Kategorien und Fotos – in einer einzigen `.zip`-Datei.
 - Bewahren Sie diese Datei an einem sicheren Ort auf, z. B. auf einem USB-Stick oder im Cloud-Speicher.
+<!-- ios -->
+- Erstellen Sie eine Sicherung, bevor Sie zu einem neuen iPhone oder iPad wechseln. Das iCloud-Backup enthält Ihre Spielzeugfotos nicht.
+<!-- /ios -->
 
 ### Sammlung wiederherstellen
 - Stellt Ihre Sammlung aus einer `.zip`-Sicherungsdatei wieder her.

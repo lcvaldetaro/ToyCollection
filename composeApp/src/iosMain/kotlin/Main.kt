@@ -1,4 +1,4 @@
-@file:OptIn(kotlinx.cinterop.ExperimentalForeignApi::class)
+@file:OptIn(kotlinx.cinterop.ExperimentalForeignApi::class, kotlin.experimental.ExperimentalNativeApi::class)
 package com.gepetto.toydb
 
 import androidx.compose.runtime.remember
@@ -39,7 +39,10 @@ fun MainViewController(): UIViewController {
 }
 
 private fun initializeApp(): com.gepetto.toydb.database.ToyDatabase {
-    GcLog.plant(GcLog.DebugTree())
+    // Debug builds only: GcLog writes nothing when no tree is planted, so release builds do not log server names.
+    if (kotlin.native.Platform.isDebugBinary) {
+        GcLog.plant(GcLog.DebugTree())
+    }
     SettingsStorage.initContext(null)
 
     SingletonImageLoader.setSafe {
@@ -87,11 +90,12 @@ private fun initializeApp(): com.gepetto.toydb.database.ToyDatabase {
 
     if (isInitialInstall) {
         try {
-            database.execute("DELETE FROM toys")
+            // The bundled toys stay, so the app is not empty without a network. With no sync metadata,
+            // the first HtmlSyncService run replaces them with the server catalog in one transaction.
             database.execute("DELETE FROM app_settings WHERE key LIKE 'html_sync_imported_%'")
-            GcLog.d("IosMain: Initial install detected. Cleared toys table and sync metadata.")
+            GcLog.d("IosMain: Initial install detected. Kept the bundled toys and cleared sync metadata.")
         } catch (e: Exception) {
-            GcLog.e(e, "IosMain: Failed to clear toys table on initial install: ${e.message}")
+            GcLog.e(e, "IosMain: Failed to clear sync metadata on initial install: ${e.message}")
         }
     }
 

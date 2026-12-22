@@ -17,6 +17,9 @@ Sincronice actualizaciones del catálogo y muestre fotos de juguetes utilizando 
   - **Carga de fotos**: Cuando la aplicación se ejecuta en un dispositivo que no tiene las fotos guardadas localmente, utiliza esta URL para descargar y mostrar las fotos de los juguetes.
   - **Comprobación de actualizaciones**: Al pulsar **Guardar y comprobar actualizaciones web**, la aplicación comprueba esta URL en busca de archivos más recientes para actualizar su colección sin necesidad de contraseñas del servidor.
 <!-- !web -->
+  - **Actualizaciones automáticas**: La aplicación también comprueba esta URL cada vez que se inicia. Si el servidor tiene datos más recientes, la aplicación reemplaza los juguetes, los fabricantes y las categorías de este dispositivo por la copia del servidor. Suba sus cambios antes de actualizar el servidor desde otro dispositivo.
+<!-- /!web -->
+<!-- !web -->
 
 ### 3. Información y credenciales SFTP
 - **Qué significa**: SFTP (Protocolo de Transferencia Segura de Archivos) es la conexión privada que utiliza esta aplicación para transferir archivos al disco del servidor.

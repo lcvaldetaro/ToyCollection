@@ -3,6 +3,10 @@
 Lors de la première installation, l'application est connectée à la Collection de Jouets de Gepetto.
 Suivez ces étapes pour vous déconnecter de la collection de Gepetto et gérer votre propre collection personnelle.
 
+<!-- !web -->
+**Important** : Effectuez l'Étape 1 avant d'ajouter vos propres jouets. Tant que l'application est connectée à la collection de Gepetto, chaque mise à jour du serveur remplace les jouets, les fabricants et les catégories de cet appareil par la copie du serveur. Tout ce que vous avez ajouté est supprimé.
+<!-- /!web -->
+
 ---
 
 ### Étape 1 : Réinitialiser la Base de Données par Défaut
@@ -22,7 +26,7 @@ Suivez ces étapes pour vous déconnecter de la collection de Gepetto et gérer 
 
 ### Étape 2 : Configurer Votre Dossier de Données (Desktop uniquement)
 - **Desktop** : Dans les **Paramètres**, ouvrez l'onglet **Général** et sélectionnez votre **Dossier de Données** local. Vos photos de jouets et fichiers de sauvegarde sont enregistrés dans ce dossier.
-- **Android et iOS** : L'application gère le stockage des données automatiquement. Vous n'avez pas besoin de configurer de dossier.
+- **Téléphone et tablette** : L'application gère le stockage des données automatiquement. Vous n'avez pas besoin de configurer de dossier.
 
 ---
 

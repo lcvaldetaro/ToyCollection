@@ -4,6 +4,9 @@ Proteggi i dati della tua collezione con backup completi dell'archivio.
 ### Backup della collezione
 - Salva l'intera collezione — tutti i giocattoli, produttori, categorie e foto — in un unico file `.zip`.
 - Conserva questo file in un luogo sicuro, ad esempio su un'unità USB, un disco esterno o nel cloud.
+<!-- ios -->
+- Fai un backup prima di passare a un nuovo iPhone o iPad. Il backup di iCloud non include le foto dei tuoi giocattoli.
+<!-- /ios -->
 
 ### Ripristina collezione
 - Ripristina la collezione da un file di backup `.zip`.

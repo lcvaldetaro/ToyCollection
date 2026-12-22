@@ -14,3 +14,9 @@
 <!-- web -->
 - **Sincronización del Catálogo Web**: Visualice fotos y sincronice actualizaciones de la colección directamente desde su servidor web.
 <!-- /web -->
+<!-- ios -->
+
+## Contacto
+
+¿Tiene una pregunta o un problema? Escriba a luizclaudio@valdetaro.com o abra la [página de soporte](https://lcvaldetaro.github.io/gepetto.club/database/toycollectionios_es.html).
+<!-- /ios -->

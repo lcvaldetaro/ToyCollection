@@ -424,7 +424,8 @@ internal fun resolveDisplayVersionCode(): Long {
 internal fun filterPlatformContent(
     content: String,
     isDesktop: Boolean = isDesktopPlatform(),
-    isWeb: Boolean = isWebPlatform()
+    isWeb: Boolean = isWebPlatform(),
+    isIos: Boolean = PlatformHostHelper.getPlatformName() == "iOS"
 ): String {
     val isAndroid = !isDesktop && !isWeb
     val platformMap = mapOf(
@@ -432,8 +433,11 @@ internal fun filterPlatformContent(
         "!desktop" to !isDesktop,
         "web" to isWeb,
         "!web" to !isWeb,
+        // "android" means phone or tablet: it is active on iOS too (server_sync.md depends on it).
         "android" to isAndroid,
-        "!android" to !isAndroid
+        "!android" to !isAndroid,
+        "ios" to isIos,
+        "!ios" to !isIos
     )
 
     val pattern = Regex("""(?:^[ \t]*)?<!--\s*(!?[a-zA-Z]+)\s*-->[ \t]*(?:\r?\n)?([\s\S]*?)(?:^[ \t]*)?<!--\s*/\1\s*-->[ \t]*(?:\r?\n)?""", RegexOption.MULTILINE)

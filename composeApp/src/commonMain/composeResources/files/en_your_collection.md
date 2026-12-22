@@ -3,6 +3,10 @@
 When you first install this application, it connects to Gepetto's Toy Collection.
 Follow these steps to disconnect from Gepetto's collection and manage your own personal collection.
 
+<!-- !web -->
+**Important**: Do Step 1 before you add your own toys. While the app is connected to Gepetto's collection, each update from the server replaces the toys, manufacturers, and categories on this device with the server's copy. Anything that you added is deleted.
+<!-- /!web -->
+
 ---
 
 ### Step 1: Reset the Database to Defaults
@@ -22,7 +26,7 @@ Follow these steps to disconnect from Gepetto's collection and manage your own p
 
 ### Step 2: Configure Your Data Folder (Desktop Only)
 - **Desktop**: In **Settings**, open the **General** tab and select your local **Data Folder**. Your toy photos and backup files are saved in this folder.
-- **Android and iOS**: The application manages data storage automatically. You do not need to configure a folder.
+- **Phone and tablet**: The application manages data storage automatically. You do not need to configure a folder.
 
 ---
 

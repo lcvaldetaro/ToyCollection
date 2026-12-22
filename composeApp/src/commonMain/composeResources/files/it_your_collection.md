@@ -3,6 +3,10 @@
 Al momento dell'installazione, l'applicazione è collegata alla Collezione di Giocattoli di Gepetto.
 Segui questi passaggi per disconnetterti dalla collezione di Gepetto e gestire la tua collezione personale.
 
+<!-- !web -->
+**Importante**: Esegui il Passaggio 1 prima di aggiungere i tuoi giocattoli. Finché l'applicazione è collegata alla collezione di Gepetto, ogni aggiornamento dal server sostituisce i giocattoli, i produttori e le categorie su questo dispositivo con la copia del server. Tutto ciò che hai aggiunto viene eliminato.
+<!-- /!web -->
+
 ---
 
 ### Passaggio 1: Reimposta il Database sui Valori Predefiniti
@@ -22,7 +26,7 @@ Segui questi passaggi per disconnetterti dalla collezione di Gepetto e gestire l
 
 ### Passaggio 2: Configura la Tua Cartella Dati (Solo Desktop)
 - **Desktop**: Nelle **Impostazioni**, apri la scheda **Generale** e seleziona la tua **Cartella Dati** locale. Tutte le tue foto e i file di backup verranno salvati in questa cartella.
-- **Android e iOS**: L'applicazione gestisce l'archiviazione dei dati automaticamente. Non è necessario configurare una cartella.
+- **Telefono e tablet**: L'applicazione gestisce l'archiviazione dei dati automaticamente. Non è necessario configurare una cartella.
 
 ---
 

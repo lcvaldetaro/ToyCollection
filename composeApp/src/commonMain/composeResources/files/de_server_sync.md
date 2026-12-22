@@ -17,6 +17,9 @@ Synchronisieren Sie Katalog-Updates und zeigen Sie Sammlungsfotos über Ihren pr
   - **Fotos laden**: Wenn die App auf einem Gerät ausgeführt wird, das Fotos nicht lokal gespeichert hat, lädt die App Fotos über diese URL herunter und zeigt sie an.
   - **Aktualisierungen prüfen**: Beim Tippen auf **Speichern & Web-Updates prüfen** prüft die App diese URL auf neuere Katalogdateien und aktualisiert Ihre Sammlung ohne Server-Passwörter.
 <!-- !web -->
+  - **Automatische Aktualisierungen**: Die App prüft diese URL auch bei jedem Start. Wenn der Server neuere Daten hat, ersetzt die App die Spielzeuge, Hersteller und Kategorien auf diesem Gerät durch die Kopie des Servers. Laden Sie Ihre Änderungen hoch, bevor Sie den Server von einem anderen Gerät aus aktualisieren.
+<!-- /!web -->
+<!-- !web -->
 
 ### 3. SFTP-Informationen & Zugangsdaten
 - **Was es bedeutet**: SFTP (Secure File Transfer Protocol) ist die private Verbindung, mit der diese App Dateien auf die Serverfestplatte überträgt und von dort abruft.

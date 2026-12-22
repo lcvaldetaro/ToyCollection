@@ -167,5 +167,46 @@ class InfoPlatformFilterTest {
         assertFalse(androidResult.contains("Web Catalog Synchronization"))
         assertFalse(androidResult.contains("<!--"))
     }
-}
 
+    @Test
+    fun testIosTagFiltering() {
+        val markdown = """
+            Common text.
+            <!-- ios -->
+            Text for iPhone.
+            <!-- /ios -->
+            <!-- !ios -->
+            Text for the others.
+            <!-- /!ios -->
+            <!-- android -->
+            Text for phones and tablets.
+            <!-- /android -->
+        """.trimIndent()
+
+        // iOS: the "android" tag means phone or tablet, so it stays active
+        val iosResult = filterPlatformContent(markdown, isDesktop = false, isWeb = false, isIos = true)
+        assertTrue(iosResult.contains("Common text."))
+        assertTrue(iosResult.contains("Text for iPhone."))
+        assertFalse(iosResult.contains("Text for the others."))
+        assertTrue(iosResult.contains("Text for phones and tablets."))
+        assertFalse(iosResult.contains("<!--"))
+
+        // Android
+        val androidResult = filterPlatformContent(markdown, isDesktop = false, isWeb = false, isIos = false)
+        assertFalse(androidResult.contains("Text for iPhone."))
+        assertTrue(androidResult.contains("Text for the others."))
+        assertTrue(androidResult.contains("Text for phones and tablets."))
+        assertFalse(androidResult.contains("<!--"))
+
+        // Desktop and Web
+        val desktopResult = filterPlatformContent(markdown, isDesktop = true, isWeb = false, isIos = false)
+        val webResult = filterPlatformContent(markdown, isDesktop = false, isWeb = true, isIos = false)
+        for (result in listOf(desktopResult, webResult)) {
+            assertTrue(result.contains("Common text."))
+            assertFalse(result.contains("Text for iPhone."))
+            assertTrue(result.contains("Text for the others."))
+            assertFalse(result.contains("Text for phones and tablets."))
+            assertFalse(result.contains("<!--"))
+        }
+    }
+}

@@ -17,6 +17,9 @@ Sincronizza gli aggiornamenti del catalogo e visualizza le foto dei giocattoli u
   - **Caricamento foto**: Quando l'app viene eseguita su un dispositivo che non ha le foto salvate localmente, l'app usa questo URL per scaricare e visualizzare le foto dei giocattoli.
   - **Verifica aggiornamenti**: Toccando **Salva e controlla aggiornamenti web**, l'app controlla questo URL per rilevare file di catalogo più recenti e aggiornare la collezione senza password del server.
 <!-- !web -->
+  - **Aggiornamenti automatici**: L'app controlla questo URL anche a ogni avvio. Se il server ha dati più recenti, l'app sostituisce i giocattoli, i produttori e le categorie su questo dispositivo con la copia del server. Carica le tue modifiche prima di aggiornare il server da un altro dispositivo.
+<!-- /!web -->
+<!-- !web -->
 
 ### 3. Informazioni e credenziali SFTP
 - **Cosa significa**: SFTP (Secure File Transfer Protocol) è la connessione privata che questa app usa per trasferire file con lo spazio disco del server.

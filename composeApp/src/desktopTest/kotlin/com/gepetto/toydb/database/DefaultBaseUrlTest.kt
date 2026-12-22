@@ -8,6 +8,7 @@ import java.nio.file.Files
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
+import kotlin.test.assertTrue
 
 /**
  * Covers the default base URL change (see .agents/BASE_URL_CHANGE_PLAN.md):
@@ -40,6 +41,15 @@ class DefaultBaseUrlTest {
         val cursor = db.query("PRAGMA user_version")
         try {
             return if (cursor.next()) cursor.getInt("user_version") else null
+        } finally {
+            cursor.close()
+        }
+    }
+
+    private fun countRows(db: ToyDatabase, from: String): Int {
+        val cursor = db.query("SELECT COUNT(*) AS total FROM $from")
+        try {
+            return if (cursor.next()) cursor.getInt("total") ?: 0 else 0
         } finally {
             cursor.close()
         }
@@ -107,6 +117,30 @@ class DefaultBaseUrlTest {
             assertEquals(DATABASE_VERSION, readUserVersion(db))
             assertEquals(DEFAULT_REMOTE_BASE_URL, readRawBaseUrl(db))
             assertEquals(DEFAULT_REMOTE_BASE_URL, ToyRepository(db).getBaseUrlSetting())
+        } finally {
+            db.close()
+        }
+    }
+
+    /**
+     * iOS keeps the bundled toys at first launch (.agents/APP_STORE_PLAN.md, T5): the upgrade must not lose them,
+     * and there must be no sync metadata, so that the first web sync replaces them with the server catalog.
+     */
+    @Test
+    fun testBundledCatalogIsReadyForFirstLaunch() = withTempDir { tempDir ->
+        val bundledDb = listOf(
+            File("src/commonMain/composeResources/files/default_toydb.db"),
+            File("composeApp/src/commonMain/composeResources/files/default_toydb.db")
+        ).firstOrNull { it.exists() }
+        assertNotNull(bundledDb, "default_toydb.db not found from user.dir=${System.getProperty("user.dir")}")
+
+        val copy = File(tempDir, "test_toydb.db")
+        bundledDb.copyTo(copy)
+
+        val db = DesktopToyDatabase(copy.absolutePath)
+        try {
+            assertTrue(countRows(db, "toys") > 1000, "The bundled catalog must keep its toys")
+            assertEquals(0, countRows(db, "app_settings WHERE key LIKE 'html_sync_imported_%'"))
         } finally {
             db.close()
         }

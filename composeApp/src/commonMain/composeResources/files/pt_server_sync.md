@@ -17,6 +17,9 @@ Sincronize atualizações do catálogo e exiba fotos dos brinquedos usando seu s
   - **Carregamento de Fotos**: Quando o aplicativo é executado em um dispositivo que não possui as fotos salvas localmente, o app usa essa URL para baixar e exibir as fotos dos brinquedos.
   - **Verificação de Atualizações**: Ao tocar em **Salvar e Verificar Atualizações**, o app consulta essa URL em busca de versões mais recentes do catálogo, atualizando sua coleção sem precisar de senhas do servidor.
 <!-- !web -->
+  - **Atualizações Automáticas**: O app também consulta essa URL sempre que é iniciado. Se o servidor tiver dados mais recentes, o app substitui os brinquedos, os fabricantes e as categorias deste dispositivo pela cópia do servidor. Envie suas alterações antes de atualizar o servidor a partir de outro dispositivo.
+<!-- /!web -->
+<!-- !web -->
 
 ### 3. Informações e Credenciais SFTP
 - **O que significa**: SFTP (Secure File Transfer Protocol) é a conexão privada que este aplicativo usa para transferir arquivos diretamente com o disco do seu servidor.

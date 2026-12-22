@@ -14,3 +14,9 @@ The **Gepetto Toy Database Manager** is an app built to assist in cataloging, tr
 <!-- web -->
 - **Web Catalog Synchronization**: Stream photos and synchronize collection updates directly from your web server.
 <!-- /web -->
+<!-- ios -->
+
+## Contact
+
+Do you have a question or a problem? Write to luizclaudio@valdetaro.com, or open the [support page](https://lcvaldetaro.github.io/gepetto.club/database/toycollectionios_en.html).
+<!-- /ios -->

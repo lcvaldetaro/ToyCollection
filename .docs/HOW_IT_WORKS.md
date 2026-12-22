@@ -452,7 +452,8 @@ The **InfoScreen** provides succinct, plain-language documentation without techn
 To maintain concise, clean documentation that reflects only what the active platform actually uses, `InfoScreen.kt` parses markdown through `filterPlatformContent(content)`. Markdown files can use platform tags:
 - `<!-- desktop -->` / `<!-- !desktop -->`: Included only on Desktop (e.g., custom data storage folder selection, private SSH key authentication).
 - `<!-- web -->` / `<!-- !web -->`: Tailored for Web (e.g., explains browser local storage instead of file archive backup/restore; hides SFTP configuration, web page creation, and setup guides).
-- `<!-- android -->` / `<!-- !android -->`: Included only on Android (e.g., password-only SFTP credentials).
+- `<!-- android -->` / `<!-- !android -->`: Phone or tablet. Included on Android and iOS (e.g., password-only SFTP credentials).
+- `<!-- ios -->` / `<!-- !ios -->`: Included only on iOS (e.g., the iCloud backup reminder).
 The filtering is applied dynamically across all supported languages (`en`, `de`, `es`, `fr`, `it`, `pt`).
 
 ### Localization
@@ -471,7 +472,8 @@ String resources are fully localized across six languages under `../composeApp/s
 ### SQLite Database File (`toydb.db`)
 - Packed default database: `composeResources/files/default_toydb.db`.
 - Unpacked automatically on first run if the target file is missing or smaller than 50 KB.
-- Clears pre-populated toys on fresh install to prepare for user import, while preserving category settings and manufacturers.
+- Android, desktop, and web: a fresh install clears the pre-populated toys and keeps the category settings and manufacturers. The first web sync then fills the toys.
+- iOS: a fresh install keeps the pre-populated toys, so the app is not empty without a network. The first web sync replaces them with the server catalog.
 
 ### Platform Storage Paths
 - **macOS**: `~/Library/Application Support/ToyDatabaseManager/toydb.db`

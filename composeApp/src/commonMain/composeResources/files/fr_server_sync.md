@@ -17,6 +17,9 @@ Synchronisez les mises à jour du catalogue et affichez les photos des jouets à
   - **Chargement des photos** : Lorsque l'application s'exécute sur un appareil ne disposant pas des photos localement, l'application utilise cette URL pour télécharger et afficher les photos des jouets.
   - **Recherche de mises à jour** : En appuyant sur **Enregistrer & vérifier les mises à jour web**, l'application consulte cette URL pour détecter les versions plus récentes du catalogue et mettre à jour votre collection sans mot de passe serveur.
 <!-- !web -->
+  - **Mises à jour automatiques** : L'application consulte aussi cette URL à chaque démarrage. Si le serveur a des données plus récentes, l'application remplace les jouets, les fabricants et les catégories de cet appareil par la copie du serveur. Envoyez vos modifications avant de mettre à jour le serveur depuis un autre appareil.
+<!-- /!web -->
+<!-- !web -->
 
 ### 3. Informations et identifiants SFTP
 - **Ce que cela signifie** : SFTP (Protocole de Transfert Sécurisé de Fichiers) est la connexion privée que cette application utilise pour transférer des fichiers avec le disque de votre serveur.

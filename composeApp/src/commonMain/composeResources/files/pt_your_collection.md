@@ -3,6 +3,10 @@
 Ao instalar este aplicativo pela primeira vez, ele se conecta à Coleção de Brinquedos do Gepetto.
 Siga estes passos para se desconectar da coleção do Gepetto e gerenciar sua própria coleção pessoal.
 
+<!-- !web -->
+**Importante**: Faça o Passo 1 antes de adicionar seus próprios brinquedos. Enquanto o aplicativo estiver conectado à coleção do Gepetto, cada atualização do servidor substitui os brinquedos, os fabricantes e as categorias deste dispositivo pela cópia do servidor. Tudo o que você adicionou é excluído.
+<!-- /!web -->
+
 ---
 
 ### Passo 1: Redefinir o Banco de Dados para os Padrões
@@ -22,7 +26,7 @@ Siga estes passos para se desconectar da coleção do Gepetto e gerenciar sua pr
 
 ### Passo 2: Configurar Sua Pasta de Dados (Apenas Desktop)
 - **Desktop**: Em **Configurações**, abra a aba **Geral** e selecione sua **Pasta de Dados** local. Todas as fotos de brinquedos e arquivos de backup serão salvos nesta pasta.
-- **Android e iOS**: O aplicativo gerencia o armazenamento de dados automaticamente. Você não precisa configurar uma pasta.
+- **Celular e tablet**: O aplicativo gerencia o armazenamento de dados automaticamente. Você não precisa configurar uma pasta.
 
 ---
 

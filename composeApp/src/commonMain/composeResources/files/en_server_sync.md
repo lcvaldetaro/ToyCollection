@@ -17,6 +17,9 @@ Synchronize catalog updates and display toy photos using your private web server
   - **Loading Photos**: When the app runs on a device that does not have photo files stored locally, the app uses this URL to download and display toy photos.
   - **Checking Updates**: When you tap **Save & Check Web Updates**, the app checks this URL for newer catalog files and updates your collection without needing server passwords.
 <!-- !web -->
+  - **Automatic Updates**: The app also checks this URL each time it starts. If the server has newer data, the app replaces the toys, manufacturers, and categories on this device with the server's copy. Upload your changes before you update the server from another device.
+<!-- /!web -->
+<!-- !web -->
 
 ### 3. SFTP Information & Credentials
 - **What it means**: SFTP (Secure File Transfer Protocol) is the private connection this app uses to transfer files to and from your server storage disk.

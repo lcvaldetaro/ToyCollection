@@ -4,6 +4,9 @@ Proteja los datos de su colección con copias de seguridad completas.
 ### Crear copia de seguridad
 - Guarda toda su colección — todos los juguetes, fabricantes, categorías y fotos — en un único archivo `.zip`.
 - Guarde este archivo en un lugar seguro, como una unidad externa o almacenamiento en la nube.
+<!-- ios -->
+- Haga una copia de seguridad antes de cambiar a un nuevo iPhone o iPad. La copia de seguridad de iCloud no incluye las fotos de sus juguetes.
+<!-- /ios -->
 
 ### Restaurar colección
 - Restaura su colección desde un archivo de copia de seguridad `.zip`.
