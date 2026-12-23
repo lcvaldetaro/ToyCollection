@@ -18,5 +18,5 @@
 
 ## Contact
 
-Vous avez une question ou un problème ? Écrivez à luizclaudio@valdetaro.com ou ouvrez la [page d'assistance](https://lcvaldetaro.github.io/gepetto.club/database/toycollectionios_fr.html).
+Vous avez une question ou un problème ? Écrivez à luizclaudio@valdetaro.com ou ouvrez la [page d'assistance](https://gepetto.club/database/toycollectionios_fr.html).
 <!-- /ios -->

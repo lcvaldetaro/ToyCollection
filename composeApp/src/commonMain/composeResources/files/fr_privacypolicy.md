@@ -28,7 +28,7 @@ Nous ne vendons pas vos informations et nous ne les partageons pas avec d'autres
 Si cette politique change, nous publions la nouvelle version dans l'application et sur la page d'assistance.
 
 - Contact : luizclaudio@valdetaro.com
-- Assistance : [Page d'assistance de Toy Collection](https://lcvaldetaro.github.io/gepetto.club/database/toycollectionios_fr.html)
+- Assistance : [Page d'assistance de Toy Collection](https://gepetto.club/database/toycollectionios_fr.html)
 
 Dernière modification : 22 décembre 2026
 <!-- /ios -->

@@ -18,5 +18,5 @@ O **Gepetto Toy Database Manager** é um aplicativo desenvolvido para auxiliar n
 
 ## Contato
 
-Você tem uma pergunta ou um problema? Escreva para luizclaudio@valdetaro.com ou abra a [página de suporte](https://lcvaldetaro.github.io/gepetto.club/database/toycollectionios_pt.html).
+Você tem uma pergunta ou um problema? Escreva para luizclaudio@valdetaro.com ou abra a [página de suporte](https://gepetto.club/database/toycollectionios_pt.html).
 <!-- /ios -->

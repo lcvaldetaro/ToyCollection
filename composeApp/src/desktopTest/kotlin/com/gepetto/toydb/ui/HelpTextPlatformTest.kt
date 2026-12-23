@@ -109,7 +109,7 @@ class HelpTextPlatformTest {
     @Test
     fun testIosPrivacyPolicyAndContact() {
         for (language in languages) {
-            val supportPage = "https://lcvaldetaro.github.io/gepetto.club/database/toycollectionios_$language.html"
+            val supportPage = "https://gepetto.club/database/toycollectionios_$language.html"
             for (topic in listOf("privacypolicy", "about")) {
                 val text = shownText(language, topic, Target.IOS)
                 assertTrue(text.contains(Regex("[\\w.]+@[\\w.]+\\.com")), "${language}_$topic.md has no contact address on iOS")

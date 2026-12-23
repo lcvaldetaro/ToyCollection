@@ -61,7 +61,7 @@ Ask only for the decision that blocks the next task. Write the answer and the da
 | D3 | Name in the App Store (maximum 30 characters)? | **Gepetto Toy Collection** (22). It is similar to the icon name, as Guideline 2.3.8 asks. No code changes. First look at the name that the App Store Connect record already has. | T11, T16 | **Gepetto Toy Collection** (2026-12-22) |
 | D4 | Which contact email address can be public? | An address only for app support, not a personal one | T4, T10, T16 | **Answered** (2026-12-22). `luizclaudio@valdetaro.com`, in the app, on the support pages, and in the French declaration (T19). |
 | D5 | Does the web server of `valdetaro.com` keep access logs with IP addresses, and for how long? | Do not log `/database/`, or do not keep the IP address. Then "Data Not Collected" is correct. | T4, T16 | **No, the server keeps no IP addresses** (2026-12-22) |
-| D6 | Move the SFTP password to the iOS Keychain in this version? | **Yes**, but it is not required. It must not delay the release. | T8 | open |
+| D6 | Move the SFTP password to the iOS Keychain in this version? | **Yes**, but it is not required. It must not delay the release. | T8 | **No, not in this version** (2026-12-23). The password stays in the app database, as the privacy policy says. |
 | D7 | Can you use the manufacturer pictures and the home screen drawing in a public app? | The owner confirms the source of both | T17 | open |
 
 ---
@@ -95,7 +95,7 @@ Ask only for the decision that blocks the next task. Write the answer and the da
 - **First launch**: `iosMain/kotlin/Main.kt:76` copies `default_toydb.db` (1,643 toys, 198 manufacturers, 1,529 toys with a main photo name). Line 90 then deletes the toys.
 - **The delete is not necessary**: the bundled file has no `app_settings` table, so there are no `html_sync_imported_*` values. `HtmlSyncService` reads an empty date as "server is newer" (lines 78, 115 and 161) and replaces everything in one transaction. If the server does not answer, nothing is deleted. A temporary test on 2026-12-22 showed that the database upgrade keeps all 1,643 bundled toys and makes no `html_sync_imported_*` value.
 - **Photos** are not in the app. They download when they are shown, and are then saved.
-- **Web**: `https://gepetto.club` and `https://valdetaro.com` do not answer. `https://lcvaldetaro.github.io/gepetto.club/` answers `200`. Use the `github.io` address for every URL that Apple or a user opens.
+- **Web** (corrected 2026-12-23): `https://gepetto.club` is the owner's server and works in Safari on iOS. Use it for every URL that Apple or a user opens (owner decision). `curl` and `openssl` fail by default, because the server offers only RSA key exchange: no forward secrecy and no TLS 1.3.
 - **Shared web policy**: `gepetto.club/privacypolicy_<lang>.html` is for all of the owner's apps. Do not change it in this plan.
 
 ---
@@ -291,7 +291,7 @@ Not required for the release. If it causes problems, stop, write them in section
 4. **Location** (owner decision, 2026-12-22): the pages belong in `ToyCollection/website/`, with the landing pages. `gepetto.club/database/` has the same 6 files, for GitHub Pages. If you change a page, change both.
 
 URLs, after the owner publishes:
-- Support: `https://lcvaldetaro.github.io/gepetto.club/database/toycollectionios_<lang>.html`
+- Support: `https://gepetto.club/database/toycollectionios_<lang>.html`
 - Privacy: the same address with `#privacy`
 
 **Done when**: all 6 addresses answer `200`, and the text is the same as in the app.
@@ -400,21 +400,21 @@ Supplying encryption in France requires a declaration to the French agency ANSSI
 - [x] T2: "Android" removed from the help, and `HelpTextPlatformTest`
 - [x] T3: sync warnings and backup reminder
 - [~] T6: privacy manifest (edited; look for an Apple email after T14)
-- [~] T7: no debug log in the release build (edited; check on the Apple Silicon Mac)
-- [ ] T9: fixed library versions (Apple Silicon)
+- [x] T7: no debug log in the release build (checked on simulators)
+- [x] T9: fixed library versions
 
 **After an owner decision**
 - [~] T4: privacy policy and contact (written and tested; the owner must read the English text)
-- [~] T5: catalog at first launch (edited and tested on desktop; check on a device in T13)
-- [ ] T8: Keychain, optional (D6)
+- [x] T5: catalog at first launch (all 3 checks passed on simulators)
+- [ ] T8: Keychain, not in this version (D6, skipped 2026-12-23)
 - [~] T10: support and privacy page (6 pages written; the owner must publish them)
 - [x] T11: App Store texts (D3)
 
 **Release**
 - [x] T12: new version 3.0.46 (246), iOS build 2467
-- [ ] T13: build and test on iPhone and iPad
+- [~] T13: build and test on iPhone and iPad (simulators done; see section 8 for what is left)
 - [ ] T14: TestFlight upload (owner)
-- [ ] T15: screenshots
+- [x] T15: screenshots (10 files in `store/ios/`; look at them before upload)
 - [ ] T16: App Store Connect forms (owner)
 - [ ] T19: French encryption declaration (owner; start early)
 - [ ] T17: final check and submit (owner, D7)
@@ -429,6 +429,16 @@ Supplying encryption in France requires a declaration to the French agency ANSSI
 
 ## 8. Execution notes and results
 Newest first. For each entry: date, agent, task, files, commands and results, next step.
+
+- **2026-12-22, Claude, Apple Silicon Mac (Xcode 27.2): T9, T13 (part), T15, checks of T5 and T7.** Nothing staged or committed.
+  - **T9**: new `iosApp/Package.resolved`, `postGenCommand` in `iosApp/project.yml`. After deleting `iosApp.xcodeproj` and running `xcodegen`, the versions are the same. `swift-nio-ssh` is 0.3.7, revision `d88989f3d3bb1dfb2a38ce4af598afbf7fc3095c`, a fork (`Wellz26/swift-nio-ssh`). `xcodegen` also made the same `Info.plist` as the hand edit of T12.
+  - **Build and tests**: `compileKotlinIosArm64`, `linkDebugFrameworkIosSimulatorArm64` and `iosSimulatorArm64Test` (25 tests, 0 failed) pass. Debug and Release simulator builds pass. `desktopTest` (77 tests, 0 failed), `assembleDebug` and `compileKotlinWasmJs` pass.
+  - **T5** (simulators): new install with a network: 1,671 toys and 200 makers from the server. New install without a server (a temporary build with a dead default URL, then reverted): the 1,643 bundled toys stay. Reset, then restart: 0 toys, empty URL, no download.
+  - **T7**: Debug writes `GcLog` lines, Release writes none.
+  - **T13 done on simulators**: update over an older install (build 2417, not 2457): toys and settings stay. Backup, reset, restore. iPad landscape and dark mode. Contact text in Info, About.
+  - **T13 left**: a real iPhone and iPad; update from TestFlight 2457; add a toy with a photo from the picker; all 8 Info tabs in 6 languages on screen; support link (ISS-003); iPad split view; large text; SFTP test connection with the local network question; checks 4.3 to 4.6 of `.artifacts/IOS_PORT_PLAN.md`.
+  - **T15**: 5 iPhone (1320 x 2868) and 5 iPad (2064 x 2752) pictures in `store/ios/`. The home picture shows the drawing of D7; it has the signature "Carlo Chiostri, Firenze".
+  - **Next step**: owner: D7, read the English policy, publish the web pages, T14, T19. Then the rest of T13.
 
 - **2026-12-22, Claude, Intel Mac: T4, T10.** By owner decision, the contact address is now `luizclaudio@valdetaro.com` in 24 files: `<lang>_privacypolicy.md`, `<lang>_about.md`, and both copies of `toycollectionios_<lang>.html`. `HelpTextPlatformTest` now looks for the server name with its code marks, because the new address also contains `valdetaro.com`. `desktopTest`: 77 tests, 0 failed. Nothing staged or committed. **Next step**: no change.
 
@@ -461,6 +471,8 @@ Newest first. For each entry: date, agent, task, files, commands and results, ne
 ## 9. Change log
 | Date | Author | Change |
 |---|---|---|
+| 2026-12-23 | Claude | Support links use `https://gepetto.club` (owner decision), in the app, the store texts, the web pages and `HelpTextPlatformTest`. ISS-006 closed and F7 removed. |
+| 2026-12-23 | Claude | D6 answered: T8 is not in this version, by owner decision. |
 | 2026-12-22 | Claude | D4: the contact address is changed in the app and on the support pages, by owner decision. |
 | 2026-12-22 | Claude | T19: contact email for the French declaration added, by owner decision. |
 | 2026-12-22 | Claude | T10: the support pages are in `ToyCollection/website/`, by owner decision. |
@@ -468,6 +480,7 @@ Newest first. For each entry: date, agent, task, files, commands and results, ne
 | 2026-12-22 | Claude | T10: second copy of the support pages in the LapCounter `website/database/` folder. Not published, by owner decision. |
 | 2026-12-22 | Claude | D1, D3, D4 and D5 answered. New task T19 (French declaration), because the app will be sold in France. T4, T10, T11 and T12 done or waiting for the owner. |
 | 2026-12-22 | Claude | Execution started: T1, T2, T3, T5, T6 and T7. D2 answered. |
+| 2026-12-22 | Claude | Apple Silicon work: T9 and T15 done, T5 and T7 checked, T13 partly done. ISS-004 to ISS-006, F6 and F7 added. |
 | 2026-12-22 | Claude | Plan created from the audit and the owner decisions OD-4 and OD-5. Two changes from the audit: B5 needs no sample catalog or message, because the bundled catalog can stay (T5); the new privacy text is for iOS only, because Android and desktop send analytics (T4). |
 
 ---
@@ -475,9 +488,12 @@ Newest first. For each entry: date, agent, task, files, commands and results, ne
 ## 10. Issue and bug log
 | ID | Date | Area | Description | Cause | Resolution / Status |
 |---|---|---|---|---|---|
-| ISS-001 | 2026-12-22 | iOS build | The iOS code cannot be compiled on the owner's Intel Mac. | Kotlin 2.5.0 has no Kotlin/Native compiler for Intel Macs. | **Open, by design.** Tasks marked **M** need an Apple Silicon Mac. |
-| ISS-003 | 2026-12-22 | T4, T10 | The support link in the app and in the App Store texts does not work yet. | The 6 pages in `gepetto.club` are not published. | **Open.** The owner has not decided when to publish (2026-12-22). The pages must be online before T16. If they go to a different address, change the link in `<lang>_privacypolicy.md`, `<lang>_about.md`, `store/ios/<lang>.md`, `HelpTextPlatformTest` and the pages. |
+| ISS-001 | 2026-12-22 | iOS build | The iOS code cannot be compiled on the owner's Intel Mac. | Kotlin 2.5.0 has no Kotlin/Native compiler for Intel Macs. | **Open, by design.** Tasks marked **M** need an Apple Silicon Mac. The iOS code compiled and passed on an Apple Silicon Mac (2026-12-22). |
+| ISS-003 | 2026-12-22 | T4, T10 | The support link did not work: it used the `github.io` address, where the pages are not published. | The plan said that `gepetto.club` did not answer. | **Partly solved** (2026-12-23). The links now use `https://gepetto.club`. The pages on the server still contain the old links: upload the 6 files in `website/` again. |
 | ISS-002 | 2026-12-22 | T4 | The current privacy policy is also not correct for Android and desktop: both send Google Analytics events. | One text for all platforms. | **Not in this plan** (section 11, F2). T4 changes only the iOS text. |
+| ISS-004 | 2026-12-22 | Layout | Dashboard totals break into two lines on a narrow iPhone (17e). On the iPad in portrait, "Value" breaks in the Slot Cars card; this shows in `store/ios/ipad_2_dashboard.png`. | Fixed text sizes. | **Open** (section 11, F6). |
+| ISS-005 | 2026-12-22 | Layout | On the 13" iPad in portrait, the first letters of the Home introduction are cut at the left edge. Not in the screenshots. | Text is wider than the parchment picture. | **Open** (section 11, F6). |
+| ISS-006 | 2026-12-22 | Sync | Reported that installs with the old `https://gepetto.club/database/` URL get no updates. | Wrong: the check was too soon after launch. | **Closed, not a problem** (2026-12-23). The old install synced on iOS. Android and desktop were not tested. |
 
 ---
 
@@ -491,3 +507,4 @@ Do not do these without a request from the owner.
 | F3 | Put the catalog on HTTPS. The `NSAllowsArbitraryLoads` exception is then only for users' own servers. |
 | F4 | The landing pages do not mention iPhone or iPad. Add an App Store button after the release. |
 | F5 | The other iOS apps have the same encryption key. Check each one that contains its own encryption. |
+| F6 | Correct the layout problems ISS-004 and ISS-005. |

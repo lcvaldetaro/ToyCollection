@@ -13,10 +13,10 @@ slot car,miniatura,ferromodelismo,modelismo,trem,colecionador,inventário,catál
 Toda a sua coleção de brinquedos no bolso: fotos, fabricantes, escalas, preços e notas. Sem conta e sem anúncios.
 
 ## Support URL
-https://lcvaldetaro.github.io/gepetto.club/database/toycollectionios_pt.html
+https://gepetto.club/database/toycollectionios_pt.html
 
 ## Privacy Policy URL
-https://lcvaldetaro.github.io/gepetto.club/database/toycollectionios_pt.html#privacy
+https://gepetto.club/database/toycollectionios_pt.html#privacy
 
 ## Description (4000)
 O Gepetto Toy Collection é um aplicativo completo de gerenciamento de coleções para colecionadores e entusiastas. O aplicativo ajuda você a catalogar, organizar e manter suas coleções com registros detalhados e fotos.
