@@ -1,12 +1,14 @@
 # Política de Privacidade
 
-<!-- ios -->
-O Toy Collection guarda sua coleção no seu dispositivo. Você não precisa de uma conta. O aplicativo não tem anúncios, análise de uso nem rastreamento. Esta política se aplica ao Toy Collection para iPhone e iPad.
+O Toy Collection guarda sua coleção no seu dispositivo. Você não precisa de uma conta. O aplicativo não tem anúncios. Ele usa o Google Analytics para contar como o aplicativo é usado. Esta política se aplica a todas as versões do Toy Collection, em celulares, tablets, computadores e na web.
 
 ## Dados no seu dispositivo
 - O aplicativo salva seus brinquedos, fabricantes, categorias, fotos e configurações no seu dispositivo.
 - O aplicativo lê somente as fotos que você seleciona.
-- Se você usa o backup do iCloud, a Apple salva o banco de dados do aplicativo no seu backup. O backup não inclui as fotos dos brinquedos.
+- Se o seu dispositivo faz backups na nuvem, eles podem incluir o banco de dados do aplicativo. No iPhone e no iPad, o backup do iCloud não inclui as fotos dos brinquedos.
+
+## Estatísticas de uso
+O aplicativo usa o Google Analytics para contar como ele é usado, por exemplo que foi instalado ou aberto. O Google recebe um identificador aleatório da instalação, o tipo de dispositivo e de sistema, a versão do aplicativo e a região aproximada. O aplicativo não envia ao Google seus brinquedos, fotos ou anotações. Não usamos as estatísticas para publicidade, nem para acompanhar você em outros aplicativos ou sites.
 
 ## Quando o aplicativo se conecta a um servidor
 - **Coleção de exemplo**: Após a instalação, o aplicativo mostra a coleção do Gepetto. Sempre que é iniciado, o aplicativo se conecta a `valdetaro.com` para procurar uma versão mais recente. Ele também baixa fotos desse servidor quando as exibe. O aplicativo não envia sua coleção para esse servidor.
@@ -15,33 +17,18 @@ O Toy Collection guarda sua coleção no seu dispositivo. Você não precisa de 
 - **Seu próprio servidor (opcional)**: Se você informar seu próprio servidor web ou servidor SFTP, o aplicativo se conecta a ele e envia seus dados somente a ele. O aplicativo salva sua senha SFTP no próprio banco de dados, no seu dispositivo.
 
 ## Informações que recebemos
-Recebemos informações pessoais somente se você nos escrever. Nesse caso, temos seu endereço de e-mail e o texto da sua mensagem. Nós os usamos somente para responder a você e os excluímos quando você pedir.
+Se você nos escrever, receberemos seu endereço de e-mail e o texto da sua mensagem. Usamos esses dados somente para responder e os excluímos quando você pedir.
 
-Não vendemos suas informações nem as compartilhamos com outras empresas.
+Não vendemos suas informações. Não as compartilhamos com outras empresas, exceto as estatísticas de uso que o Google processa para nós.
 
 ## Como excluir seus dados
 - **Redefinir Banco de Dados** exclui do aplicativo todos os brinquedos e suas fotos.
-- Quando você exclui o aplicativo, seu dispositivo exclui os dados do aplicativo.
-- Para excluir mensagens que você nos enviou, escreva para o endereço abaixo.
+- Quando você exclui o aplicativo de um celular ou tablet, o dispositivo exclui os dados do aplicativo. Em um computador, dados podem ficar depois que você remove o aplicativo. Antes de removê-lo, redefina o banco de dados.
+- Para excluir mensagens que você nos enviou, use a página de suporte abaixo.
 
 ## Alterações e contato
 Se esta política mudar, publicaremos a nova versão no aplicativo e na página de suporte.
 
-- Contato: luizclaudio@valdetaro.com
-- Suporte: [Página de suporte do Toy Collection](https://gepetto.club/database/toycollectionios_pt.html)
+- Suporte: [Página de suporte do Toy Collection](https://gepetto.club/database/toycollectionsupport_pt.html)
 
-Última alteração: 22 de dezembro de 2026
-<!-- /ios -->
-<!-- !ios -->
-Proteger sua privacidade é importante para nós. Esperamos que a seguinte declaração ajude você a entender como nosso aplicativo lida com as informações de identificação pessoal ("PII") que você pode ocasionalmente nos fornecer pela Internet ou por qualquer loja de aplicativos.
-
-Não coletamos nenhuma PII sua quando você baixa ou utiliza nossos aplicativos. Para ser específico, não exigimos que os usuários se registrem antes de baixar o aplicativo, nem rastreamos as visitas dos usuários ao nosso aplicativo; nós nem sequer temos um servidor para armazenar tais PII.
-
-## Informações que coletamos
-
-A única situação em que podemos ter acesso às suas PII é quando você decide pessoalmente nos enviar seu feedback por e-mail ou nos fornecer um relatório de log de erros. PII que podemos obter de você nessa situacão são estritamente limitadas ao seu nome, endereço de e-mail, informações do dispositivo, informações de localização e apenas a sua resposta à pesquisa.
-
-## Como usamos suas informações
-
-Na situação acima, garantimos que suas PII serão usadas apenas para entrar em contato com você e melhorar nossos serviços. Não usamos tais informações (por exemplo, seu nome e endereço de e-mail) para quaisquer outros fins.
-<!-- /!ios -->
+Última alteração: 23 de dezembro de 2026

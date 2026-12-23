@@ -4,6 +4,7 @@ import composeApp
 @main
 struct iOSApp: App {
     init() {
+        AnalyticsBridge.start()
         IosSftpServiceKt.registerIosSftpBridge(bridge: IosSftpBridgeImpl())
     }
 

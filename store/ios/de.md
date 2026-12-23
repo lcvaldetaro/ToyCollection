@@ -68,5 +68,5 @@ Hauptfunktionen & Möglichkeiten:
 
 • Ohne Registrierung & datenschutzfreundlich:
 - Keine Benutzerkonten, keine Registrierung und keine Anmeldung erforderlich.
-- Keine Werbung und keine Analysedienste.
+- Keine Werbung.
 - Alle Ihre Daten verbleiben sicher auf Ihrem lokalen Gerät und Ihrem privaten Speicher.

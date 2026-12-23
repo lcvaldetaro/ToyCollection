@@ -10,13 +10,16 @@ options:
   # To update the packages, resolve them in Xcode, then copy the new Package.resolved back to this folder.
   postGenCommand: mkdir -p iosApp.xcodeproj/project.xcworkspace/xcshareddata/swiftpm && cp Package.resolved iosApp.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved
 packages:
+  Firebase:
+    url: https://github.com/firebase/firebase-ios-sdk
+    majorVersion: 12.0.0
   Citadel:
     url: https://github.com/orlandos-nl/Citadel.git
     exactVersion: 0.12.1               # the indirect packages are fixed by iosApp/Package.resolved
 settings:
   base:
-    MARKETING_VERSION: "3.0.46"        # = versionName in gradle/libs.versions.toml (update on every version bump)
-    CURRENT_PROJECT_VERSION: "2467"    # = CommonConfig.iosVersionCode (versionCode * 10 + 7) (update on every version bump)
+    MARKETING_VERSION: "3.0.47"        # = versionName in gradle/libs.versions.toml (update on every version bump)
+    CURRENT_PROJECT_VERSION: "2477"    # = CommonConfig.iosVersionCode (versionCode * 10 + 7) (update on every version bump)
     CODE_SIGN_STYLE: Automatic
     SWIFT_VERSION: "5.0"               # Swift 6 strict concurrency rejects Kotlin closures in Task.detached
 configFiles:
@@ -28,6 +31,8 @@ targets:
     platform: iOS
     sources: [iosApp]
     dependencies:
+      - package: Firebase
+        product: FirebaseAnalyticsCore   # no advertising identifier, so no tracking prompt
       - package: Citadel
         product: Citadel
     info:
@@ -64,7 +69,7 @@ targets:
         TARGETED_DEVICE_FAMILY: "1,2"
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         FRAMEWORK_SEARCH_PATHS: "$(SRCROOT)/../composeApp/build/xcode-frameworks/$(CONFIGURATION)/$(SDK_NAME)"
-        OTHER_LDFLAGS: ["-framework", "composeApp"]
+        OTHER_LDFLAGS: ["-framework", "composeApp", "-ObjC"]   # -ObjC: needed by Firebase
         ENABLE_USER_SCRIPT_SANDBOXING: NO
     preBuildScripts:
       - name: Compile Kotlin Framework

@@ -68,5 +68,5 @@ Caratteristiche e Funzionalità Principali:
 
 • Senza Registrazione e a Tutela della Privacy:
 - Nessun account o registrazione richiesta.
-- Nessuna pubblicità e nessun tracciamento dei dati.
+- Nessuna pubblicità.
 - Tutti i dati della tua collezione rimangono sul tuo dispositivo locale e sul tuo server privato.

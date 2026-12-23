@@ -68,5 +68,5 @@ Recursos e Capacidades Principais:
 
 • Sem Cadastro e com Privacidade Total:
 - Sem criação de contas, sem necessidade de cadastro e sem login.
-- Sem anúncios e sem rastreamento de dados.
+- Sem anúncios.
 - Todos os dados da sua coleção permanecem no seu dispositivo local e em seu armazenamento privado.

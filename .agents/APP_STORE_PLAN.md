@@ -359,7 +359,7 @@ In Xcode: scheme `iosApp`, "Any iOS Device", **Product → Archive**, then **Dis
 An agent can prepare the texts. The owner enters them, answers the legal questions and accepts the agreements.
 1. **Name, subtitle, keywords, description, screenshots**: from T11 and T15.
 2. **Support URL and Privacy Policy URL**: from T10.
-3. **App Privacy**: Data Not Collected, if D5 permits it. If the server keeps IP addresses longer than necessary, declare them.
+3. **App Privacy** (changed 2026-12-23, the app now has analytics): declare Product Interaction, Device ID and Coarse Location, for Analytics, not linked to the user, not used for tracking. Do not select Data Not Collected. Check these against Google's current list for Firebase Analytics.
 4. **Age rating**: 4+. **Kids Category**: No.
 5. **Countries**: all, with France (D1).
 6. **Encryption**: answer for the app as it is. It uses standard algorithms (SSH) that are **in addition to** the encryption in iOS. Write Apple's result in section 8. If Apple asks for no document, the key can come back as `false` in a later version, so that Apple does not ask each time. Because the app is sold in France, Apple asks for the French declaration: upload the document from T19. When Apple accepts it, App Store Connect gives a code: put it in `iosApp/project.yml` as `ITSEncryptionExportComplianceCode`, with `ITSAppUsesNonExemptEncryption: true`, for later versions.
@@ -430,6 +430,8 @@ Supplying encryption in France requires a declaration to the French agency ANSSI
 ## 8. Execution notes and results
 Newest first. For each entry: date, agent, task, files, commands and results, next step.
 
+- **2026-12-23, Claude: iOS analytics and one support page (owner requests).** `gcadslib` 0.4.6 (mavenLocal) sends the Android events on iOS through a Swift bridge; `FirebaseAnalyticsCore` added in `iosApp/project.yml`. Support pages renamed to `website/toycollectionsupport_<lang>.html` and used by every platform, with one privacy text that describes Google Analytics. Where this differs from T4, T10, T11 and D5 above, this entry applies. Not staged or committed. **Next step (owner)**: add `iosApp/iosApp/GoogleService-Info.plist` from the Firebase console, run `xcodegen`, upload the six support pages.
+
 - **2026-12-22, Claude, Apple Silicon Mac (Xcode 27.2): T9, T13 (part), T15, checks of T5 and T7.** Nothing staged or committed.
   - **T9**: new `iosApp/Package.resolved`, `postGenCommand` in `iosApp/project.yml`. After deleting `iosApp.xcodeproj` and running `xcodegen`, the versions are the same. `swift-nio-ssh` is 0.3.7, revision `d88989f3d3bb1dfb2a38ce4af598afbf7fc3095c`, a fork (`Wellz26/swift-nio-ssh`). `xcodegen` also made the same `Info.plist` as the hand edit of T12.
   - **Build and tests**: `compileKotlinIosArm64`, `linkDebugFrameworkIosSimulatorArm64` and `iosSimulatorArm64Test` (25 tests, 0 failed) pass. Debug and Release simulator builds pass. `desktopTest` (77 tests, 0 failed), `assembleDebug` and `compileKotlinWasmJs` pass.
@@ -471,6 +473,10 @@ Newest first. For each entry: date, agent, task, files, commands and results, ne
 ## 9. Change log
 | Date | Author | Change |
 |---|---|---|
+| 2026-12-23 | Claude | By owner request, the Android app manifest removes the `AD_ID` permissions; the advertising identifier sentence is out of the privacy texts. Checked in the debug APK. |
+| 2026-12-23 | Claude | By owner request: analytics on iOS; one support page and privacy text for all platforms; files renamed to `toycollectionsupport_<lang>.html`. App Privacy is no longer Data Not Collected. |
+| 2026-12-23 | Claude | By owner request, the app shows no email address (About and Privacy). This replaces the D4 and T4 text "address in the app". The support pages keep the address. Version 3.0.47 (247), iOS build 2477. Test `testContactOnOtherPlatforms` is now `testWebsiteOnOtherPlatforms`. |
+| 2026-12-23 | Claude | By owner request, Info, About has a Contact section for Android, desktop and web also (contact address and landing page, not the iOS support page). New test `testContactOnOtherPlatforms`. |
 | 2026-12-23 | Claude | Support links use `https://gepetto.club` (owner decision), in the app, the store texts, the web pages and `HelpTextPlatformTest`. ISS-006 closed and F7 removed. |
 | 2026-12-23 | Claude | D6 answered: T8 is not in this version, by owner decision. |
 | 2026-12-22 | Claude | D4: the contact address is changed in the app and on the support pages, by owner decision. |
@@ -503,7 +509,7 @@ Do not do these without a request from the owner.
 | ID | Suggestion |
 |---|---|
 | F1 | Android and desktop also delete the bundled toys at first launch (`AppMainActivity.kt:74`, `desktopMain/kotlin/Main.kt:79`). The T5 change also works there. |
-| F2 | Correct the privacy policy for Android and desktop, and the Google Play text "no analytics tracking" (`store/<lang>_fulldescription.txt`). Android uses Firebase Analytics. |
+| F2 | (The privacy policy part is done, 2026-12-23.) Correct the Google Play text "no analytics tracking" (`store/<lang>_fulldescription.txt`). Android uses Firebase Analytics. |
 | F3 | Put the catalog on HTTPS. The `NSAllowsArbitraryLoads` exception is then only for users' own servers. |
 | F4 | The landing pages do not mention iPhone or iPad. Add an App Store button after the release. |
 | F5 | The other iOS apps have the same encryption key. Check each one that contains its own encryption. |

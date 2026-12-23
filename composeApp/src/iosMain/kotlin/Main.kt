@@ -1,6 +1,7 @@
 @file:OptIn(kotlinx.cinterop.ExperimentalForeignApi::class, kotlin.experimental.ExperimentalNativeApi::class)
 package com.gepetto.toydb
 
+import club.gepetto.gcadslib.initAnalytics
 import androidx.compose.runtime.remember
 import androidx.compose.ui.window.ComposeUIViewController
 import club.gepetto.GcLog
@@ -44,6 +45,11 @@ private fun initializeApp(): com.gepetto.toydb.database.ToyDatabase {
         GcLog.plant(GcLog.DebugTree())
     }
     SettingsStorage.initContext(null)
+    // As AppMainActivity on Android: log a new installation, and keep the shared code from logging it again.
+    initAnalytics(object : club.gepetto.composeutils.Context() {}, "toy_collection_mobile_new_installation")
+    if (club.gepetto.gcadslib.IosAnalytics.bridge != null) {
+        SettingsStorage.putBoolean(com.gepetto.toydb.analytics.ToyCollectionAnalytics.KEY_FIRST_RUN_LOGGED, true)
+    }
 
     SingletonImageLoader.setSafe {
         ImageLoader.Builder(PlatformContext.INSTANCE)

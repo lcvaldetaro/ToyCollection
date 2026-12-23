@@ -68,5 +68,5 @@ Características Principales:
 
 • Sin Registro y con Privacidad Total:
 - Sin cuentas de usuario, sin registros y sin inicio de sesión.
-- Sin anuncios publicitarios y sin seguimiento de datos.
+- Sin anuncios publicitarios.
 - Toda la información de tu colección permanece en tu dispositivo local y almacenamiento privado.

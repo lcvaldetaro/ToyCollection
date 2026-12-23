@@ -20,6 +20,8 @@ class HelpTextPlatformTest {
         "categories", "privacypolicy", "terms", "sftp_setup"
     )
 
+    private val emailAddress = Regex("[\\w.]+@[\\w-]+\\.com")
+
     private enum class Target(val isDesktop: Boolean, val isWeb: Boolean, val isIos: Boolean) {
         IOS(false, false, true),
         ANDROID(false, false, false),
@@ -105,21 +107,19 @@ class HelpTextPlatformTest {
         }
     }
 
-    /** Guidelines 1.5 and 5.1.1: the iOS app has its own privacy policy and an easy way to contact the developer. */
+    /** One policy and one support page for every platform. The app shows no email address. */
     @Test
-    fun testIosPrivacyPolicyAndContact() {
-        for (language in languages) {
-            val supportPage = "https://gepetto.club/database/toycollectionios_$language.html"
+    fun testPrivacyPolicyAndSupportPageOnAllPlatforms() {
+        for (language in languages) for (target in Target.entries) {
+            val supportPage = "https://gepetto.club/database/toycollectionsupport_$language.html"
             for (topic in listOf("privacypolicy", "about")) {
-                val text = shownText(language, topic, Target.IOS)
-                assertTrue(text.contains(Regex("[\\w.]+@[\\w.]+\\.com")), "${language}_$topic.md has no contact address on iOS")
-                assertTrue(text.contains(supportPage), "${language}_$topic.md has no support page on iOS")
+                val text = shownText(language, topic, target)
+                assertFalse(text.contains(emailAddress), "${language}_$topic.md shows an email address on $target")
+                assertTrue(text.contains(supportPage), "${language}_$topic.md has no support page on $target")
             }
-            assertTrue(shownText(language, "privacypolicy", Target.IOS).contains("`valdetaro.com`"), "$language: server not named")
-            // The iOS text says "no analytics", which is not correct for the other platforms.
-            for (target in Target.entries.filter { it != Target.IOS }) {
-                assertFalse(shownText(language, "privacypolicy", target).contains("iPhone"), "$language: iOS policy shown on $target")
-            }
+            val policy = shownText(language, "privacypolicy", target)
+            assertTrue(policy.contains("Google Analytics"), "$language: analytics not named on $target")
+            assertTrue(policy.contains("`valdetaro.com`"), "$language: server not named on $target")
         }
     }
 

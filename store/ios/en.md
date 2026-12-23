@@ -68,5 +68,5 @@ Key Features & Capabilities:
 
 • Registration-Free & Privacy-Focused:
 - No user accounts, registration, or sign-ins required.
-- No advertisements and no analytics tracking.
+- No advertisements.
 - All your collection data stays on your local device and your private storage.

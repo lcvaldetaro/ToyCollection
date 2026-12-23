@@ -68,5 +68,5 @@ Fonctionnalités principales :
 
 • Sans inscription et respectueux de la vie privée :
 - Aucun compte utilisateur ni inscription requis.
-- Aucune publicité et aucun suivi analytique.
+- Aucune publicité.
 - Toutes vos données restent stockées sur votre appareil local et votre serveur privé.
