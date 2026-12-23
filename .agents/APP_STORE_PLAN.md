@@ -3,7 +3,7 @@
 **Plan file**: `~/valdetaro/ToyCollection/.agents/APP_STORE_PLAN.md`
 **Source**: [`APP_STORE_AUDIT.md`](APP_STORE_AUDIT.md) (items B1-B8 and S1-S8)
 **Project**: `~/valdetaro/ToyCollection` (nested repo, module `composeApp`, Xcode wrapper `iosApp/`)
-**Status**: IN PROGRESS (started 2026-12-22). Written against commit `bef0200`, version 3.0.45, iOS build 2457
+**Status**: IN PROGRESS (started 2026-12-22). Reviewed 2026-12-23 against commit `815e7b4`, version 3.0.47 (247), iOS build 2477. The code work is done, and build 2477 is in TestFlight. **What is left: section 1.4**
 **Document nature**: LIVING DOCUMENT. Every agent that works on this plan must follow section 1.
 
 ---
@@ -38,6 +38,19 @@
 - If a test fails, assume first that your change caused it. Do not change an existing test to make it pass.
 - Do not use the owner's real data for tests. Do not upload to the owner's server.
 
+### 1.4 What is left (2026-12-23)
+In this order. The tasks have the details.
+
+| # | Work | Who | Task |
+|---|---|---|---|
+| 1 | Start the French declaration, if not started. It is the slowest step. | Owner | T19 |
+| 2 | Get the 2 Firebase files, `GoogleService-Info.plist` and `google-services.json` | Owner | T21, T22 |
+| 3 | Make version 3.0.48 (248), check the events, and publish it to TestFlight and Google Play | Owner, agent | T21, T22 |
+| 4 | Finish the checks on a real iPhone and iPad, with the TestFlight build | Owner, agent | T13 |
+| 5 | Confirm the English privacy text, and the rights to the pictures (D7) | Owner | T4, T17 |
+| 6 | Fill in the App Store Connect forms | Owner | T16 |
+| 7 | Final check and submit | Owner | T17 |
+
 ---
 
 ## 2. Owner decisions
@@ -50,6 +63,7 @@
 | OD-3 | `http://` addresses are permitted (`NSAllowsArbitraryLoads: true`). |
 | OD-4 (2026-12-22) | **The sync behavior is intended.** A newer catalog on the server replaces the local toys, manufacturers and categories. Do not change `HtmlSyncService`. Only the help changes (task T3). |
 | OD-5 (2026-12-22) | **The catalog stays complete**, with acquisition details and prices. It is the owner's real database, at one URL, and it is also the example for new users. Do not remove, shorten or hide data, and do not make a second database. Audit item B7 is closed. |
+| OD-6 (2026-12-23) | **The app has analytics on all platforms, also iOS and Android**, and the support pages and the privacy policy are the same for all platforms. |
 
 ### 2.2 Open: ask the owner
 Ask only for the decision that blocks the next task. Write the answer and the date in this table.
@@ -59,8 +73,8 @@ Ask only for the decision that blocks the next task. Write the answer and the da
 | D1 | Sell in France in the first version? | **No, add France later.** Apple's table asks for a French encryption declaration only if the app is sold in France. | T12, T16, T19 | **Yes, sell in France from the start** (2026-12-22). T19 is therefore necessary. |
 | D2 | At first launch on iOS, keep the bundled copy of the owner's catalog, and not delete its toys? | **Yes.** It is one deleted line. New users see the full catalog at once, also without a network. | T5 | **Yes** (2026-12-22): the owner said to do what is possible on the Intel Mac, after T5 was listed as "needs your OK". |
 | D3 | Name in the App Store (maximum 30 characters)? | **Gepetto Toy Collection** (22). It is similar to the icon name, as Guideline 2.3.8 asks. No code changes. First look at the name that the App Store Connect record already has. | T11, T16 | **Gepetto Toy Collection** (2026-12-22) |
-| D4 | Which contact email address can be public? | An address only for app support, not a personal one | T4, T10, T16 | **Answered** (2026-12-22). `luizclaudio@valdetaro.com`, in the app, on the support pages, and in the French declaration (T19). |
-| D5 | Does the web server of `valdetaro.com` keep access logs with IP addresses, and for how long? | Do not log `/database/`, or do not keep the IP address. Then "Data Not Collected" is correct. | T4, T16 | **No, the server keeps no IP addresses** (2026-12-22) |
+| D4 | Which contact email address can be public? | An address only for app support, not a personal one | T4, T10, T16 | **Answered** (2026-12-22). `luizclaudio@valdetaro.com`, on the support pages and in the French declaration (T19). **Changed 2026-12-23**: the app shows no email address, only a link to the support page. |
+| D5 | Does the web server of `valdetaro.com` keep access logs with IP addresses, and for how long? | Do not log `/database/`, or do not keep the IP address. Then "Data Not Collected" is correct. | T4, T16 | **No, the server keeps no IP addresses** (2026-12-22). "Data Not Collected" is no longer possible, because the app now has analytics (T16). |
 | D6 | Move the SFTP password to the iOS Keychain in this version? | **Yes**, but it is not required. It must not delay the release. | T8 | **No, not in this version** (2026-12-23). The password stays in the app database, as the privacy policy says. |
 | D7 | Can you use the manufacturer pictures and the home screen drawing in a public app? | The owner confirms the source of both | T17 | open |
 
@@ -76,7 +90,7 @@ Ask only for the decision that blocks the next task. Write the answer and the da
 | B5 Empty first launch | T5 | D2 |
 | B6 Sync warnings | T3 | - |
 | B7 Acquisition details | Closed (OD-5) | - |
-| B8 Contact, store text, screenshots | T4, T10, T11, T15 | D3, D4 |
+| B8 Contact, store text, screenshots | T4, T10, T11, T15, T20 | D3, D4 |
 | S1 Plain HTTP | T16 (text for the reviewer) | - |
 | S2 SFTP password | T8 | D6 |
 | S3 Privacy manifest | T6 | - |
@@ -88,12 +102,14 @@ Ask only for the decision that blocks the next task. Write the answer and the da
 
 ---
 
-## 4. Facts that the tasks use (checked 2026-12-22)
-- **Baseline**: `./gradlew :composeApp:desktopTest` passes on the Intel Mac: 70 tests, 0 failed.
-- **Help filter**: `filterPlatformContent()` in `ui/InfoScreen.kt:424` has the tags `desktop`, `web` and `android`. The `android` tag means "phone or tablet": it is active on iOS also, and `<lang>_server_sync.md:32-34` depends on that. **Do not change this meaning.**
-- **One privacy file for all platforms**: `<lang>_privacypolicy.md` is shown on every platform, but the facts are different. iOS sends no analytics. Android uses Firebase Analytics and desktop uses Google Analytics (`gcadslib`). So the new text is for iOS only (tag `ios`, task T1).
-- **First launch**: `iosMain/kotlin/Main.kt:76` copies `default_toydb.db` (1,643 toys, 198 manufacturers, 1,529 toys with a main photo name). Line 90 then deletes the toys.
-- **The delete is not necessary**: the bundled file has no `app_settings` table, so there are no `html_sync_imported_*` values. `HtmlSyncService` reads an empty date as "server is newer" (lines 78, 115 and 161) and replaces everything in one transaction. If the server does not answer, nothing is deleted. A temporary test on 2026-12-22 showed that the database upgrade keeps all 1,643 bundled toys and makes no `html_sync_imported_*` value.
+## 4. Facts that the tasks use (checked again 2026-12-23)
+- **Baseline** (`815e7b4`, Apple Silicon Mac): `desktopTest` 77 tests, `iosSimulatorArm64Test` 25 tests, 0 failed.
+- **Help filter**: `filterPlatformContent()` in `ui/InfoScreen.kt` has the tags `desktop`, `web`, `android` and `ios`. The `android` tag means "phone or tablet": it is active on iOS also, and `<lang>_server_sync.md:32-34` depends on that. **Do not change this meaning.**
+- **One privacy text for all platforms** (changed 2026-12-23): `<lang>_privacypolicy.md` has no platform tags. It names Google Analytics, `valdetaro.com` and the support page. The support pages have the same text.
+- **Analytics on iOS** (new 2026-12-23): `AnalyticsBridge.swift` sends the events to Firebase (`FirebaseAnalyticsCore`, 12.19.3 in `Package.resolved`). A release build sends events only if `GoogleService-Info.plist` is in the app (T21).
+- **`gcadslib` 0.4.6** is only in mavenLocal, not on Maven Central. Another computer cannot build this version until the library is there (ISS-009).
+- **First launch**: `iosMain/kotlin/Main.kt` copies `default_toydb.db` (1,643 toys, 198 manufacturers, 1,529 toys with a main photo name) and, since T5, keeps the toys.
+- **Why the delete was not necessary**: the bundled file has no `app_settings` table, so there are no `html_sync_imported_*` values. `HtmlSyncService` reads an empty date as "server is newer" (lines 78, 115 and 161) and replaces everything in one transaction. If the server does not answer, nothing is deleted. A temporary test on 2026-12-22 showed that the database upgrade keeps all 1,643 bundled toys and makes no `html_sync_imported_*` value.
 - **Photos** are not in the app. They download when they are shown, and are then saved.
 - **Web** (corrected 2026-12-23): `https://gepetto.club` is the owner's server and works in Safari on iOS. Use it for every URL that Apple or a user opens (owner decision). `curl` and `openssl` fail by default, because the server offers only RSA key exchange: no forward secrecy and no TLS 1.3.
 - **Shared web policy**: `gepetto.club/privacypolicy_<lang>.html` is for all of the owner's apps. Do not change it in this plan.
@@ -103,6 +119,8 @@ Ask only for the decision that blocks the next task. Write the answer and the da
 ## 5. Tasks: code and text
 
 ### T1. Add an `ios` tag to the help filter — Any
+> **Done.** The steps below are a record of the work. Line numbers are from commit `bef0200`.
+
 **File**: `composeApp/src/commonMain/kotlin/com/gepetto/toydb/ui/InfoScreen.kt:424`
 1. Add a parameter after `isWeb`:
    ```kotlin
@@ -115,6 +133,8 @@ Ask only for the decision that blocks the next task. Write the answer and the da
 **Done when**: the new test and all old tests pass.
 
 ### T2. Remove "Android" from the help (B3) — Any
+> **Done.** The steps below are a record of the work. Line numbers are from commit `bef0200`.
+
 **Files**: line 25 of `composeApp/src/commonMain/composeResources/files/<lang>_your_collection.md`. Change only the bold label:
 
 | Language | Old | New |
@@ -133,6 +153,8 @@ Ask only for the decision that blocks the next task. Write the answer and the da
 **Done when**: `HelpTextPlatformTest` passes. To prove that the test works, put "Android" back in one file, see the test fail, then undo it.
 
 ### T3. Help: sync warnings and backup reminder (B6) — Any
+> **Done.** The steps below are a record of the work. Line numbers are from commit `bef0200`.
+
 Use these texts. In all three places, keep an **empty line** between the new text and a `---` line: without it, the Markdown shows the text as a title.
 
 **a) `<lang>_your_collection.md`**: after line 4, before the first `---`, between `<!-- !web -->` and `<!-- /!web -->`:
@@ -159,54 +181,20 @@ Use these texts. In all three places, keep an **empty line** between the new tex
 
 **Done when**: the tests pass, and the desktop app shows **a** and **b** correctly in Info → Your Collection and Info → Server Sync, in English and one other language.
 
-### T4. Privacy policy and contact for iOS (B4, B8) — Any — needs T1, D4, D5
-**Files**: `<lang>_privacypolicy.md` and `<lang>_about.md` in 6 languages.
-1. In `<lang>_privacypolicy.md`, keep the title. Put all the current text between `<!-- !ios -->` and `<!-- /!ios -->`, with no other change. Add the new text between `<!-- ios -->` and `<!-- /ios -->`.
-2. Replace every `{{...}}`. If T8 is not in this version, use the second sentence about the password.
-3. Translate it into the 5 other languages. Ask the owner to read the English text before you translate.
-4. In `<lang>_about.md`, add at the end, in an `ios` block: a title "Contact", the D4 address, and a link to the support page (T10).
+### T4. Privacy policy and contact (B4, B8) — Any — D4, D5
+> **Written, tested and published.** The first version was for iOS only. On 2026-12-23 the owner changed it to one text for all platforms.
 
-**English text**:
-```markdown
-Toy Collection keeps your collection on your device. You do not need an account. The app has no advertisements, no analytics, and no tracking. This policy applies to Toy Collection for iPhone and iPad.
+**Files**: `<lang>_privacypolicy.md` and `<lang>_about.md` in 6 languages. These files are the correct text: the old draft is removed from this plan.
+- The policy names Google Analytics, the server `valdetaro.com`, the SFTP password in the app database, and how to delete the data.
+- The app shows no email address. Both files have a link to `https://gepetto.club/database/toycollectionsupport_<lang>.html`.
+- `HelpTextPlatformTest.testPrivacyPolicyAndSupportPageOnAllPlatforms` checks this for each language and platform.
+- If you change the policy, change the 6 support pages also (T10).
 
-## Data on your device
-- The app saves your toys, manufacturers, categories, photos, and settings on your device.
-- The app reads only the photos that you select.
-- If you use iCloud Backup, Apple saves the app database in your backup. The backup does not include the toy photos.
-
-## When the app connects to a server
-- **Sample collection**: When you install the app, it shows Gepetto's collection. Each time the app starts, it connects to `valdetaro.com` to look for a newer version. It also downloads photos from this server when you open them. The app does not send your collection to this server.
-- As with any internet connection, this server receives your IP address. {{SERVER_LOG_SENTENCE}}
-- This connection stops when you use **Reset Database to Defaults**, or when you enter a different Web Server URL.
-- **Your own server (optional)**: If you enter your own web server or SFTP server, the app connects to it and sends your data only to it. {{PASSWORD_SENTENCE}}
-
-## Information that we receive
-We receive personal information only if you write to us. We then have your email address and the text of your message. We use them only to answer you, and we delete them when you ask us to.
-
-We do not sell your information, and we do not share it with other companies.
-
-## How to delete your data
-- **Reset Database to Defaults** deletes all toys and their photos from the app.
-- When you delete the app, your device deletes the data of the app.
-- To delete messages that you sent to us, write to the address below.
-
-## Changes and contact
-If this policy changes, we publish the new version in the app and on the support page.
-
-Contact: {{CONTACT_EMAIL}}
-Support: {{SUPPORT_URL}}
-
-Last change: {{DATE}}
-```
-- `{{SERVER_LOG_SENTENCE}}`, from D5: "The server does not keep it." or "The server keeps it in a technical log for N days, and then deletes it."
-- `{{PASSWORD_SENTENCE}}`: with T8, "The app saves your SFTP password in the iOS Keychain." Without T8, "The app saves your SFTP password in its database on your device."
-
-**Test**: add to `HelpTextPlatformTest`: the iOS policy in each language contains the contact address and `valdetaro.com`. The policy text for Android and desktop is the same as before.
-
-**Done when**: the tests pass, and the owner accepted the English text (write the date in section 8).
+**Left**: the owner confirms that the English text is correct (write the date in section 8). The usage statistics part is correct for iOS only when T21 is done.
 
 ### T5. Show the catalog at first launch (B5) — edit: Any, check: M — needs D2
+> **Done.** The steps below are a record of the work. Line numbers are from commit `bef0200`.
+
 **File**: `composeApp/src/iosMain/kotlin/Main.kt:88-96`
 1. Delete the line `database.execute("DELETE FROM toys")`. Keep the line that deletes `html_sync_imported_%`.
 2. Correct the two log messages, and add a comment: the bundled catalog stays, so the app is not empty without a network. The first sync replaces it (section 4).
@@ -221,6 +209,8 @@ Last change: {{DATE}}
 - after **Reset Database to Defaults** and a restart: 0 toys, and nothing downloads.
 
 ### T6. Privacy manifest (S3) — edit: Any, check: M
+> **Edited and uploaded.** The file now also declares the analytics data: Product Interaction, Device ID and Coarse Location, not linked, not for tracking. Left: the owner confirms that Apple sent no "ITMS-91053" email for build 2477.
+
 **File**: `iosApp/iosApp/PrivacyInfo.xcprivacy`. Add to `NSPrivacyAccessedAPITypes`:
 ```xml
 <dict>
@@ -233,6 +223,8 @@ Last change: {{DATE}}
 **Done when**: `plutil -lint iosApp/iosApp/PrivacyInfo.xcprivacy` prints `OK`, and Apple sends no "ITMS-91053" email after the T14 upload.
 
 ### T7. No debug log in the release build (S8) — edit: Any, check: M
+> **Done.** The steps below are a record of the work. Line numbers are from commit `bef0200`.
+
 **File**: `composeApp/src/iosMain/kotlin/Main.kt:42`
 ```kotlin
 @OptIn(kotlin.experimental.ExperimentalNativeApi::class)
@@ -243,6 +235,8 @@ Put the `@OptIn` on the function if the compiler does not accept it on the state
 **Done when**: a Debug build writes `GcLog` lines in the Xcode console, and a Release build does not.
 
 ### T8. SFTP password in the Keychain (S2) — M — needs D6
+> **Not in this version** (D6). Checked 2026-12-23: the password is still in `app_settings`, as the privacy policy says. If you do this task later, the privacy text is now for all platforms, so the sentence in step 7 must be correct for all of them.
+
 Not required for the release. If it causes problems, stop, write them in section 10, and continue with T9.
 
 1. New `expect object SecretStorage` in `commonMain/.../platform/SecretStorage.kt`:
@@ -263,13 +257,15 @@ Not required for the release. If it causes problems, stop, write them in section
 5. In `iosMain/kotlin/Main.kt`, in the `isInitialInstall` block, call `SecretStorage.clear()`. iOS keeps Keychain items when the user deletes the app, and the privacy policy says that the data is deleted.
 6. Update "Secrets Excluded" in `.docs/HOW_IT_WORKS.md`.
 
-7. In the privacy policy, change the sentence about the SFTP password to "The app saves your SFTP password in the iOS Keychain." Change it in `<lang>_privacypolicy.md` (iOS part) **and** in both copies of `toycollectionios_<lang>.html` (T10), in 6 languages.
+7. In the privacy policy, change the sentence about the SFTP password to "The app saves your SFTP password in the iOS Keychain." Change it in `<lang>_privacypolicy.md` (between `ios` tags, because the text is for all platforms) **and** in `website/toycollectionsupport_<lang>.html` (T10), in 6 languages.
 
 **Tests**: `BackupRestoreServiceTest` must pass with no change. In `iosTest`, add tests for put, get, replace, remove, and the move from the database. The Keychain can refuse access in a simulator test without an app (`errSecMissingEntitlement`, -34018). If it does, check by hand and write it in section 10.
 
 **Done when**: on a device, a password saved with build 2457 still works after the update, `sftp_password` is not in `toydb.db`, and a new install after deleting the app has no password.
 
 ### T9. Fixed library versions (S7) — M
+> **Done.** The steps below are a record of the work. Line numbers are from commit `bef0200`.
+
 `Package.resolved` is inside the generated Xcode project, which git ignores.
 1. Run `cd iosApp && xcodegen`, then `xcodebuild -resolvePackageDependencies -project iosApp.xcodeproj -scheme iosApp`.
 2. Copy `iosApp.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved` to `iosApp/Package.resolved`.
@@ -283,20 +279,19 @@ Not required for the release. If it causes problems, stop, write them in section
 
 ## 6. Tasks: web, store and release
 
-### T10. Support and privacy page (B4, B8) — Any — needs D3, D4, T4
-**Repo**: `~/valdetaro/gepetto.club` (public). Publishing is a push, and only the owner does it.
-1. Make `database/toycollectionios_<lang>.html` in 6 languages: a language menu, a **Support** part (what the app does, the D4 address, how to start your own collection) and a **Privacy** part with `id="privacy"` (the same text as T4).
-2. Do not name Google Play, Android or Windows. Do not add the `gtag` script of the landing pages: the policy says that there is no tracking.
-3. Do not change `privacypolicy_*.html` or the landing pages.
-4. **Location** (owner decision, 2026-12-22): the pages belong in `ToyCollection/website/`, with the landing pages. `gepetto.club/database/` has the same 6 files, for GitHub Pages. If you change a page, change both.
+### T10. Support and privacy page (B4, B8) — D3, D4, T4
+> **Done.** Checked 2026-12-23: all 6 addresses answer `200`, and the pages on the server are identical to the files in `website/`.
 
-URLs, after the owner publishes:
-- Support: `https://gepetto.club/database/toycollectionios_<lang>.html`
-- Privacy: the same address with `#privacy`
-
-**Done when**: all 6 addresses answer `200`, and the text is the same as in the app.
+- **Files**: `ToyCollection/website/toycollectionsupport_<lang>.html`, 6 languages, for all platforms. They have a support part and a privacy part (`id="privacy"`), and no analytics script.
+- **Support URL**: `https://gepetto.club/database/toycollectionsupport_<lang>.html`
+- **Privacy URL**: the same address with `#privacy`
+- The first names, `toycollectionios_<lang>.html`, are not on the server (`404`). Do not use them.
+- The local `gepetto.club` repo does not have these pages, and the `github.io` address answers `404`. The owner uploads the files to the server.
+- To test with `curl`, use `--tls-max 1.2 --ciphers AES256-SHA:AES128-GCM-SHA256` (section 4, "Web").
 
 ### T11. App Store texts (B8, S4) — Any — needs D3
+> **Done.** All fields are in their limits, and no file contains a forbidden word. The addresses are correct since T20.
+
 Make `store/ios/<lang>.md` in 6 languages, with these fields. Do not change `store/*.txt`, which are for Google Play.
 
 | Field | Maximum | English text |
@@ -317,14 +312,18 @@ Changes to the description, in each language:
 **Done when**: a script shows that every field is in its limit, in characters and not bytes, and that no file contains "Android", "Google", "Play Store" or "Windows".
 
 ### T12. New version (B2) — edit: Any — needs T1 to T7, D1
-1. Read the current values, then add 1 to `versionCode` and to the last number of `versionName` in `gradle/libs.versions.toml:6-7` (today 245 and 3.0.45).
-2. In `iosApp/project.yml:15-16`, set `MARKETING_VERSION` to the same name and `CURRENT_PROJECT_VERSION` to `versionCode * 10 + 7` (246 gives 2467).
+> **Done, now 3.0.47 (247), iOS build 2477.** `libs.versions.toml` and `project.yml` agree. The encryption key is not in `project.yml` or `Info.plist`. The desktop installers are published, so `website/version.json` is now 3.0.47 (2474 and 2475), and the published copy is the same. Use the steps below again for the next build.
+
+1. Read the current values, then add 1 to `versionCode` and to the last number of `versionName` in `gradle/libs.versions.toml:6-7` (today 247 and 3.0.47).
+2. In `iosApp/project.yml:15-16`, set `MARKETING_VERSION` to the same name and `CURRENT_PROJECT_VERSION` to `versionCode * 10 + 7` (248 gives 2487).
 3. **Do not change `website/version.json`.** The desktop updater reads the published copy, so users would see an update that does not exist. It changes only when the owner publishes new desktop installers.
 4. Encryption key (B1): delete `ITSAppUsesNonExemptEncryption` from `iosApp/project.yml`. App Store Connect then asks the questions for this build, and the owner answers them in T16. `iosApp/iosApp/Info.plist` is generated: run `xcodegen` (M) so that it changes also.
 
 **Done when**: `VersionDisplayTest` passes, and the version numbers agree in both files.
 
 ### T13. Build and test on iOS (B2, B5) — M
+> **Partly done.** Build and tests pass (2026-12-23), and the simulator checks were done with 3.0.46. The list in step 4 shows what no agent or owner has recorded. Use the build from T21, not 2477.
+
 1. `uname -m` must print `arm64`. If `xcode-select -p` does not show an Xcode, put `DEVELOPER_DIR=/Applications/<Xcode>.app/Contents/Developer` in front of the commands. Do not change the system setting.
 2. Run, one at a time (the first link can take 10 to 20 minutes):
    - `./gradlew :composeApp:compileKotlinIosArm64 --console=plain`
@@ -333,22 +332,26 @@ Changes to the description, in each language:
    If a task line ends with `SKIPPED`, it did not run.
 3. Install on an iPhone with `./run-on-device.sh`, and on an iPad or a 13" iPad simulator.
 4. Check, on iPhone **and** iPad:
-   - [ ] New install in airplane mode, and new install with a network (T5)
-   - [ ] Update from the TestFlight build 2457: the user's own toys and settings stay
+   - [ ] New install in airplane mode, and new install with a network (T5). *Simulator: passed.*
+   - [ ] Update from the TestFlight build 2457: the user's own toys and settings stay. *Simulator: passed from build 2417.*
    - [ ] Add a toy with a photo from the photo picker
-   - [ ] Backup, reset, and restore
-   - [ ] Info: all 8 tabs in 6 languages, with no "Android" and no `<!--`
-   - [ ] Contact address and support link work
-   - [ ] Rotation, iPad split view, dark mode, large text
+   - [ ] Backup, reset, and restore. *Simulator: passed.*
+   - [ ] Info: all 8 tabs in 6 languages, with no "Android" and no `<!--`. *The text is checked by `HelpTextPlatformTest`; look at the layout.*
+   - [ ] The support link in Info → About and Info → Privacy opens the page
+   - [ ] Rotation, iPad split view, dark mode, large text. *iPad simulator: landscape and dark mode passed.*
    - [ ] SFTP test connection, with the local network question
 5. Also do the open checks 4.3 to 4.6 in `.artifacts/IOS_PORT_PLAN.md` ("Phase 4").
 
 **Done when**: all points pass on both devices. Write each problem in section 10.
 
 ### T14. Upload to TestFlight — Owner, M
+> **Uploaded** (owner, 2026-12-23): build 2477. `.docs/published_versions.md` shows iOS testing 247. Left: confirm that there is no Apple email about the privacy manifest (T6), and that Info → Privacy shows the new text.
+
 In Xcode: scheme `iosApp`, "Any iOS Device", **Product → Archive**, then **Distribute App → App Store Connect**. Install the build from TestFlight, and open Info → Privacy to see the new text. The build can show "Missing Compliance" until the encryption questions are answered (T16) and Apple accepts the French document (T19). Look for emails from Apple (T6). After the upload, the owner updates `.docs/published_versions.md`.
 
 ### T15. Screenshots (B8) — M — after T13
+> **Done.** Checked 2026-12-23: 5 iPhone and 5 iPad pictures, all with the correct size. They are from 3.0.46; the later changes are not visible in them. Before the upload, the owner looks at `ipad_2_dashboard.png` (ISS-004) and at the home pictures (D7).
+
 - 6.9" iPhone (1320 × 2868) and 13" iPad (2064 × 2752), from the simulator (`Cmd + S`). Save them in `store/ios/`.
 - Home, Dashboard, one category, toy detail, manufacturer detail. For the toy detail, choose a toy that came from a shop or an auction website.
 - English is the minimum. App Store Connect uses it for languages that have no screenshots.
@@ -359,7 +362,7 @@ In Xcode: scheme `iosApp`, "Any iOS Device", **Product → Archive**, then **Dis
 An agent can prepare the texts. The owner enters them, answers the legal questions and accepts the agreements.
 1. **Name, subtitle, keywords, description, screenshots**: from T11 and T15.
 2. **Support URL and Privacy Policy URL**: from T10.
-3. **App Privacy** (changed 2026-12-23, the app now has analytics): declare Product Interaction, Device ID and Coarse Location, for Analytics, not linked to the user, not used for tracking. Do not select Data Not Collected. Check these against Google's current list for Firebase Analytics.
+3. **App Privacy** (changed 2026-12-23, the app now has analytics): declare Product Interaction, Device ID and Coarse Location, for Analytics, not linked to the user, not used for tracking. Do not select Data Not Collected. Check these against Google's current list for Firebase Analytics. They are the same as in `PrivacyInfo.xcprivacy`.
 4. **Age rating**: 4+. **Kids Category**: No.
 5. **Countries**: all, with France (D1).
 6. **Encryption**: answer for the app as it is. It uses standard algorithms (SSH) that are **in addition to** the encryption in iOS. Write Apple's result in section 8. If Apple asks for no document, the key can come back as `false` in a later version, so that Apple does not ask each time. Because the app is sold in France, Apple asks for the French declaration: upload the document from T19. When Apple accepts it, App Store Connect gives a code: put it in `iosApp/project.yml` as `ITSEncryptionExportComplianceCode`, with `ITSAppUsesNonExemptEncryption: true`, for later versions.
@@ -379,46 +382,107 @@ Supplying encryption in France requires a declaration to the French agency ANSSI
 **Done when**: App Store Connect shows the document as accepted. Write the date in section 8.
 
 ### T17. Final check and submit — Owner — needs D7 and all tasks above
-- [ ] The server at `http://valdetaro.com/database/` answers. Keep it on during the review.
+- [ ] The catalog server `http://valdetaro.com/database/` works: a new install gets the server catalog. The bare folder address answers `404` (2026-12-23), so do not use it as the test. Keep the server on during the review.
 - [ ] All URLs from T10 answer.
 - [ ] D7 is answered.
 - [ ] The build in App Store Connect is the one tested in T13 and T14.
 - [ ] Submit, with **manual release**. Write the date and Apple's answer in section 8. If Apple rejects the app, copy the guideline number and the reason to section 10.
 
 ### T18. Finish the documents — Any
-- Correct `~/valdetaro/.agents/APP_STORE_PUBLISHING_GUIDE.md`, using the list in section 5 of the audit.
-- Update the filter tags in `.docs/HOW_IT_WORKS.md` ("Platform-Specific Documentation Filtering"): add `ios`, and say that `android` is active on phones and tablets of both systems.
+- [x] Filter tags in `.docs/HOW_IT_WORKS.md`.
+- [ ] `~/valdetaro/.agents/APP_STORE_PUBLISHING_GUIDE.md`, Toy Collection part, is old again: line 58 says "Data Not Collected" and an empty `NSPrivacyCollectedDataTypes`, and line 63 says that iOS has its own policy at `toycollectionios_<lang>.html`.
+- [ ] `APP_STORE_AUDIT.md`, lines 60 and 132, also say "Data Not Collected". Add a note that this plan replaces it.
+- [ ] `.docs/published_versions.md` shows Desktop Mac Intel 244, but the GitHub release has a new Intel installer from 2026-12-23. The owner confirms and corrects it.
 - After the release, ask the owner if this plan and the audit can move to `.artifacts/`, as for the other finished plans.
+
+### T20. Correct the addresses in the App Store texts — Any
+> **Done** (2026-12-23). All 6 addresses answer `200`, and each page has the `#privacy` part.
+
+In `store/ios/<lang>.md` (6 files, lines 16 and 19), change `toycollectionios_` to `toycollectionsupport_`.
+
+**Done when**: `git grep toycollectionios -- store` finds nothing, and all 6 addresses answer `200`.
+
+### T21. Make the TestFlight build report analytics — M — before T13, T14 and T16
+> **Code done** (2026-12-23): `.gitignore` and step 4. Left: the file (steps 1 to 3), then steps 5 to 7. Do T22 at the same time, so that version 3.0.48 has both.
+
+**Problem** (ISS-007): the code is complete, but the app has no Firebase configuration. `GoogleService-Info.plist` is not in `iosApp/iosApp/`, in git, or in the generated Xcode project. In a release build, `AnalyticsBridge.start()` then stops at `guard configured else { return }`: no bridge is registered, every event is dropped, and nothing shows the error. Events: `toy_collection_mobile_new_installation` (one time) and `toy_collection_mobile_home_impression` (one time for each start).
+
+**Owner decision (2026-12-23)**: the app has analytics (OD-6), so the file is necessary.
+
+**Step 1. Confirm the problem (owner).** Open build 2477 from TestFlight, then look in Firebase → Analytics → Realtime. If the two events come from iOS, write that in section 8, do only step 4, and close this task.
+
+**Step 2. Get the file (owner).** In the Firebase console, use one project for Toy Collection, with Google Analytics on. Do not use the FunHouse or Lap Counter project.
+1. Add an iOS app with bundle ID `com.gepetto.slotcarscollection`, if it is not there.
+2. Download `GoogleService-Info.plist`. Do not change its name.
+3. In Google Cloud, limit its API key to this bundle ID.
+
+**Step 3. Put the file in the app (M).**
+1. Copy it to `iosApp/iosApp/GoogleService-Info.plist`. `project.yml` needs no change for this: `sources: [iosApp]` includes the file.
+2. The file is in `.gitignore`, because this repository is public. Keep a copy in a safe place: a release build stops without it.
+
+**Step 4. Stop a release build that has no file. Done.** `iosApp/project.yml` has a build step, "Check Firebase file". A Release build fails if the file is missing, or if its `BUNDLE_ID` is not the bundle ID of the app. Debug builds do not need the file.
+
+**Step 5. New build (M).** Do T12 (3.0.48, `versionCode` 248, iOS build 2487). Then run `cd iosApp && xcodegen`: this is necessary, because the old Xcode project does not know the new file. Check that `grep "GoogleService-Info.plist in Resources" iosApp.xcodeproj/project.pbxproj` finds it.
+
+**Step 6. Check before the upload (M).**
+1. Run `./run-on-device.sh`. The Xcode console must show `Analytics event: ... (sent to Firebase: yes)`. "no" means that the file is not in the app.
+2. In Xcode, add the launch argument `-FIRDebugEnabled` and run again. Firebase → DebugView must show the two events. Remove the argument after the test.
+
+**Step 7. Upload and confirm (owner).** Do T14. Update the app from TestFlight and open it: Firebase → Realtime must show `toy_collection_mobile_home_impression` from iOS after some minutes. The other reports can need a day. The installation event is not lost for testers of 2477: `gcadslib` keeps it until the app has a bridge, so it is sent one time after the update.
+
+**Done when**: step 6 passes, and Firebase shows an event from the TestFlight build. Use that build for T13, T16 and T17, not 2477.
+
+### T22. Make the Android app report analytics — Any — with T21
+> **Code done** (2026-12-23). Left: the file and the release.
+
+**Problem** (ISS-011): `gcadslib` sends the events, but on a phone each app must have its own Firebase configuration. Toy Collection has none, so Firebase Analytics is off, also in 247. Desktop is different: its Google Analytics ID is in `gcadslib`.
+
+**In the code now**: the Google services plugin (4.6.0) in `libs.versions.toml` and both `build.gradle.kts` files. It starts only if `composeApp/google-services.json` exists. Debug builds and the other platforms build without the file. An Android release build stops with a message. The file is in `.gitignore`. The text in `store/<lang>_fulldescription.txt` now names Google Analytics.
+
+**Left (owner)**:
+1. In the Firebase project of T21, add an Android app with package name `com.gepetto.slotcarscollection`. Download `google-services.json` to `composeApp/`. Put the same file on each computer that makes Android releases.
+2. Run `adb shell setprop debug.firebase.analytics.app com.gepetto.slotcarscollection`, then open a debug build. Firebase → DebugView must show `toy_collection_mobile_home_impression`. Set the property to `.none.` after the test.
+3. In the Play Console, correct the **Data safety** form, and copy the 6 new descriptions.
+4. Publish 248.
+
+**Done when**: Firebase shows an event from the Google Play version.
 
 ---
 
 ## 7. Checklist
 `[ ]` not started, `[~]` partly done (see section 8), `[x]` done
 
-**Can start now (no decision necessary)**
+**Code and text**
 - [x] T1: `ios` tag in the help filter
 - [x] T2: "Android" removed from the help, and `HelpTextPlatformTest`
 - [x] T3: sync warnings and backup reminder
-- [~] T6: privacy manifest (edited; look for an Apple email after T14)
+- [~] T4: privacy policy and contact (published; the owner must confirm the English text)
+- [x] T5: catalog at first launch (all 3 checks passed on simulators)
+- [~] T6: privacy manifest (uploaded; confirm that there is no Apple email)
 - [x] T7: no debug log in the release build (checked on simulators)
+- [ ] T8: Keychain, not in this version (D6, skipped 2026-12-23)
 - [x] T9: fixed library versions
 
-**After an owner decision**
-- [~] T4: privacy policy and contact (written and tested; the owner must read the English text)
-- [x] T5: catalog at first launch (all 3 checks passed on simulators)
-- [ ] T8: Keychain, not in this version (D6, skipped 2026-12-23)
-- [~] T10: support and privacy page (6 pages written; the owner must publish them)
-- [x] T11: App Store texts (D3)
+**Web and store**
+- [x] T10: support and privacy page (6 pages online, checked 2026-12-23)
+- [x] T11: App Store texts
+- [x] T15: screenshots (10 files in `store/ios/`; look at them before upload)
+- [x] T20: addresses in `store/ios/` corrected
 
 **Release**
-- [x] T12: new version 3.0.46 (246), iOS build 2467
-- [~] T13: build and test on iPhone and iPad (simulators done; see section 8 for what is left)
-- [ ] T14: TestFlight upload (owner)
-- [x] T15: screenshots (10 files in `store/ios/`; look at them before upload)
-- [ ] T16: App Store Connect forms (owner)
+- [x] T12: new version 3.0.47 (247), iOS build 2477
+- [~] T13: build and test on iPhone and iPad (simulators done; real devices left)
+- [~] T14: TestFlight upload (build 2477 uploaded; 2 points to confirm)
 - [ ] T19: French encryption declaration (owner; start early)
+- [~] T21: iOS analytics (code done; needs the Firebase file and a new build)
+- [~] T22: Android analytics (code done; needs the Firebase file, the Data safety form and a release)
+- [ ] T16: App Store Connect forms (owner)
 - [ ] T17: final check and submit (owner, D7)
-- [~] T18: documents (guide and filter tags done; move the plans after the release)
+- [~] T18: documents (filter tags done; the guide, audit and version list are old)
+
+**Other platforms** (owner, 2026-12-23)
+- [x] Google Play: 247 in production
+- [x] Desktop: the 3 installers are published, and the updater file shows 3.0.47
 
 **Before each handover**
 - [ ] `./gradlew :composeApp:desktopTest`: all pass, 77 tests or more
@@ -429,6 +493,22 @@ Supplying encryption in France requires a declaration to the French agency ANSSI
 
 ## 8. Execution notes and results
 Newest first. For each entry: date, agent, task, files, commands and results, next step.
+
+- **2026-12-23, Claude, Apple Silicon Mac: code of T21 and T22.** Not staged or committed.
+  - **Files**: `.gitignore`, `gradle/libs.versions.toml`, `build.gradle.kts`, `composeApp/build.gradle.kts`, `iosApp/project.yml`, `store/<lang>_fulldescription.txt` (6).
+  - **iOS check** (Release, simulator): no file: the build fails with the message. File for a different bundle ID: fails. File with the correct bundle ID: passes. The test files are deleted.
+  - **Android**: with a test `google-services.json`, the debug APK has `google_app_id`. Without the file, `assembleDebug` passes and `preReleaseBuild` stops with the message.
+  - **Tests**: `desktopTest` passes, `compileKotlinWasmJs` passes. No event was sent to Firebase: this needs the real files.
+  - **Next step (owner)**: get the 2 Firebase files (T21 step 2, T22). Then version 3.0.48.
+
+- **2026-12-23, Claude, Apple Silicon Mac: T20 done, T21 planned.** Files: `store/ios/<lang>.md` (6) and this plan. Not staged or committed. The 6 addresses answer `200`. T21 now has the full fix; no app code or `project.yml` change was made in this step. New: ISS-011 (Android) and F8. **Next step**: T21, steps 1 and 2 (owner).
+
+- **2026-12-23, Claude, Apple Silicon Mac: plan review against `815e7b4`.** Only this file changed.
+  - **From the owner**: the latest app is in TestFlight, on Google Play, and in the 3 desktop installers.
+  - **Checked**: T1 to T3, T5 to T7, T9 and T12 are in the code. `desktopTest` (77) and `iosSimulatorArm64Test` (25): 0 failed. `plutil -lint`: OK. Screenshot sizes and store text limits are correct. The 6 support pages are online and identical to `website/`. The published `version.json` is 3.0.47. The GitHub release has 3 installers from 2026-12-23.
+  - **Found**: ISS-007 to ISS-010, and new tasks T20 and T21.
+  - **Not checked**: App Store Connect, the TestFlight build itself, Apple emails, real devices, and the state of T19 and D7.
+  - **Next step**: section 1.4.
 
 - **2026-12-23, Claude: iOS analytics and one support page (owner requests).** `gcadslib` 0.4.6 (mavenLocal) sends the Android events on iOS through a Swift bridge; `FirebaseAnalyticsCore` added in `iosApp/project.yml`. Support pages renamed to `website/toycollectionsupport_<lang>.html` and used by every platform, with one privacy text that describes Google Analytics. Where this differs from T4, T10, T11 and D5 above, this entry applies. Not staged or committed. **Next step (owner)**: add `iosApp/iosApp/GoogleService-Info.plist` from the Firebase console, run `xcodegen`, upload the six support pages.
 
@@ -473,6 +553,9 @@ Newest first. For each entry: date, agent, task, files, commands and results, ne
 ## 9. Change log
 | Date | Author | Change |
 |---|---|---|
+| 2026-12-23 | Claude | Owner: "I want the analytics". Code of T21 done, new task T22 (Android), F2 and F8 moved to T22, F9 added. |
+| 2026-12-23 | Claude | By owner request: T20 done, and T21 rewritten as the fix for analytics in TestFlight. ISS-008 closed, ISS-011 and F8 added, ISS-010 and F2 corrected. |
+| 2026-12-23 | Claude | Review against the code (`815e7b4`), by owner request. New section 1.4, OD-6, T20, T21, ISS-007 to ISS-010 and F7. T4 and T10 rewritten for the one policy and support page. T14 uploaded. Status notes on the finished tasks. ISS-002 and ISS-003 closed. |
 | 2026-12-23 | Claude | By owner request, the Android app manifest removes the `AD_ID` permissions; the advertising identifier sentence is out of the privacy texts. Checked in the debug APK. |
 | 2026-12-23 | Claude | By owner request: analytics on iOS; one support page and privacy text for all platforms; files renamed to `toycollectionsupport_<lang>.html`. App Privacy is no longer Data Not Collected. |
 | 2026-12-23 | Claude | By owner request, the app shows no email address (About and Privacy). This replaces the D4 and T4 text "address in the app". The support pages keep the address. Version 3.0.47 (247), iOS build 2477. Test `testContactOnOtherPlatforms` is now `testWebsiteOnOtherPlatforms`. |
@@ -495,11 +578,16 @@ Newest first. For each entry: date, agent, task, files, commands and results, ne
 | ID | Date | Area | Description | Cause | Resolution / Status |
 |---|---|---|---|---|---|
 | ISS-001 | 2026-12-22 | iOS build | The iOS code cannot be compiled on the owner's Intel Mac. | Kotlin 2.5.0 has no Kotlin/Native compiler for Intel Macs. | **Open, by design.** Tasks marked **M** need an Apple Silicon Mac. The iOS code compiled and passed on an Apple Silicon Mac (2026-12-22). |
-| ISS-003 | 2026-12-22 | T4, T10 | The support link did not work: it used the `github.io` address, where the pages are not published. | The plan said that `gepetto.club` did not answer. | **Partly solved** (2026-12-23). The links now use `https://gepetto.club`. The pages on the server still contain the old links: upload the 6 files in `website/` again. |
-| ISS-002 | 2026-12-22 | T4 | The current privacy policy is also not correct for Android and desktop: both send Google Analytics events. | One text for all platforms. | **Not in this plan** (section 11, F2). T4 changes only the iOS text. |
+| ISS-003 | 2026-12-22 | T4, T10 | The support link did not work: it used the `github.io` address, where the pages are not published. | The plan said that `gepetto.club` did not answer. | **Closed** (2026-12-23). The links use `https://gepetto.club`, and the 6 new pages are online. |
+| ISS-002 | 2026-12-22 | T4 | The current privacy policy is also not correct for Android and desktop: both send Google Analytics events. | One text for all platforms. | **Closed** (2026-12-23). One text for all platforms now names Google Analytics. The Google Play text is still wrong (ISS-010). |
 | ISS-004 | 2026-12-22 | Layout | Dashboard totals break into two lines on a narrow iPhone (17e). On the iPad in portrait, "Value" breaks in the Slot Cars card; this shows in `store/ios/ipad_2_dashboard.png`. | Fixed text sizes. | **Open** (section 11, F6). |
 | ISS-005 | 2026-12-22 | Layout | On the 13" iPad in portrait, the first letters of the Home introduction are cut at the left edge. Not in the screenshots. | Text is wider than the parchment picture. | **Open** (section 11, F6). |
 | ISS-006 | 2026-12-22 | Sync | Reported that installs with the old `https://gepetto.club/database/` URL get no updates. | Wrong: the check was too soon after launch. | **Closed, not a problem** (2026-12-23). The old install synced on iOS. Android and desktop were not tested. |
+| ISS-007 | 2026-12-23 | Analytics | iOS build 2477 probably sends no analytics. | `GoogleService-Info.plist` is not in the project on the Apple Silicon Mac. The TestFlight build itself was not examined. | **Open**. T21 has the fix. |
+| ISS-008 | 2026-12-23 | T11 | The Support URL and Privacy Policy URL in `store/ios/<lang>.md` answer `404`. | The pages were renamed to `toycollectionsupport_<lang>.html`, but these 6 files were not changed. | **Closed** (2026-12-23, T20). |
+| ISS-009 | 2026-12-23 | Build | Another computer cannot build the current version. | `gcadslib` 0.4.6 is not on Maven Central (`404`). | **Open**. The owner publishes the library. It does not block the App Store release. |
+| ISS-010 | 2026-12-23 | Google Play | The text in `store/<lang>_fulldescription.txt` says that there is no analytics or data tracking, in 6 languages, but the privacy policy says that the app uses Google Analytics. 247 is in production. Today the Android app sends nothing (ISS-011), but the two texts do not agree. | The text was not changed with the privacy policy. | **Solved in the files** (2026-12-23). The owner copies the 6 texts to the Play Console (T22). |
+| ISS-011 | 2026-12-23 | Android | The Android app sends no analytics, also in 247 on Google Play. | No `google-services.json`, and no Google services plugin in `composeApp/build.gradle.kts`. The 247 APK and AAB have no `google_app_id` (the FunHouse and Lap Counter APKs have it). Without it, Firebase Analytics is off. | **Open** (T22). The code is done; the file is missing. |
 
 ---
 
@@ -509,8 +597,11 @@ Do not do these without a request from the owner.
 | ID | Suggestion |
 |---|---|
 | F1 | Android and desktop also delete the bundled toys at first launch (`AppMainActivity.kt:74`, `desktopMain/kotlin/Main.kt:79`). The T5 change also works there. |
-| F2 | (The privacy policy part is done, 2026-12-23.) Correct the Google Play text "no analytics tracking" (`store/<lang>_fulldescription.txt`). Android uses Firebase Analytics. |
+| F2 | Moved to T22 (2026-12-23). The landing pages (`website/toycollectionlanding_<lang>.html`, line 908) still say "no tracking": the owner decides if this text stays. |
 | F3 | Put the catalog on HTTPS. The `NSAllowsArbitraryLoads` exception is then only for users' own servers. |
 | F4 | The landing pages do not mention iPhone or iPad. Add an App Store button after the release. |
 | F5 | The other iOS apps have the same encryption key. Check each one that contains its own encryption. |
 | F6 | Correct the layout problems ISS-004 and ISS-005. |
+| F7 | Copy the published `version.json` and the 6 support pages to the `gepetto.club` repo. Its `database/version.json` is still 3.0.42. An upload from that repo would replace the correct file on the server. |
+| F8 | Moved to T22 (2026-12-23). |
+| F9 | Lap Counter, Race Director and FunHouse use the same iOS code, and have no `GoogleService-Info.plist` on this Mac. Their iOS release builds from this Mac send no analytics. |

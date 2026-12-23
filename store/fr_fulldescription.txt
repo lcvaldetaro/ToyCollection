@@ -47,5 +47,5 @@ Fonctionnalités principales :
 
 • Gratuit, sans inscription et respectueux de la vie privée :
 - Aucun compte utilisateur ni inscription requis.
-- Aucune publicité et aucun suivi analytique.
+- Aucune publicité. L'application utilise Google Analytics uniquement pour compter son utilisation.
 - Toutes vos données restent stockées sur votre appareil local et votre serveur privé.

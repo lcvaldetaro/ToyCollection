@@ -47,5 +47,5 @@ Caratteristiche e Funzionalità Principali:
 
 • Gratuito, Senza Registrazione e a Tutela della Privacy:
 - Nessun account o registrazione richiesta.
-- Nessuna pubblicità e nessun tracciamento dei dati.
+- Nessuna pubblicità. L'app usa Google Analytics solo per contare il suo utilizzo.
 - Tutti i dati della tua collezione rimangono sul tuo dispositivo locale e sul tuo server privato.

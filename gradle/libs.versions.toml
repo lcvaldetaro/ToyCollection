@@ -3,8 +3,8 @@ compileSdk = "37"
 compileSdkMinor = "2"
 targetSdk = "37"
 minSdk = "24"
-versionCode = "247"
-versionName = "3.0.47"
+versionCode = "248"
+versionName = "3.0.48"
 sqlJs = "1.14.2"
 
 agp = "9.5.3"
@@ -38,6 +38,7 @@ sqliteJdbc = "3.55.0.0"
 bouncycastle = "1.87"
 kotlincryptoHash = "0.8.0"
 copyWebpackPlugin = "13.0.0"
+googleServices = "4.6.0"
 
 [libraries]
 adaptive = { module = "org.jetbrains.compose.material3.adaptive:adaptive", version.ref = "adaptive" }
@@ -78,6 +79,7 @@ kotlin-test = { module = "org.jetbrains.kotlin:kotlin-test", version.ref = "kotl
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }
+google-services = { id = "com.google.gms.google-services", version.ref = "googleServices" }
 android-library = { id = "com.android.library", version.ref = "agp" }
 compose-compiler = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
 kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin"}

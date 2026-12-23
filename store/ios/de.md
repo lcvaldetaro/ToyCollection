@@ -13,10 +13,10 @@ slotcar,modellbau,modelleisenbahn,modellauto,bausatz,sammler,sammlung,inventar,k
 Ihre ganze Spielzeugsammlung in der Tasche: Fotos, Hersteller, Maßstäbe, Preise und Notizen. Ohne Konto und ohne Werbung.
 
 ## Support URL
-https://gepetto.club/database/toycollectionios_de.html
+https://gepetto.club/database/toycollectionsupport_de.html
 
 ## Privacy Policy URL
-https://gepetto.club/database/toycollectionios_de.html#privacy
+https://gepetto.club/database/toycollectionsupport_de.html#privacy
 
 ## Description (4000)
 Gepetto Toy Collection ist eine vollständige Verwaltungs-App für Sammler und Hobbyisten. Die Anwendung hilft Ihnen, Ihre Sammlungen mit detaillierten Datensätzen und Fotos zu katalogisieren, zu organisieren und zu pflegen.

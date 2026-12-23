@@ -13,10 +13,10 @@ slot car,scale model,train,model kit,die cast,collector,inventory,collectible,ho
 Keep your whole toy collection in your pocket: photos, makers, scales, prices, and notes. No account and no ads.
 
 ## Support URL
-https://gepetto.club/database/toycollectionios_en.html
+https://gepetto.club/database/toycollectionsupport_en.html
 
 ## Privacy Policy URL
-https://gepetto.club/database/toycollectionios_en.html#privacy
+https://gepetto.club/database/toycollectionsupport_en.html#privacy
 
 ## Description (4000)
 Gepetto Toy Collection is a complete collection management application for collectors and hobbyists. The application helps you catalog, organize, and maintain your collections with detailed records and photos.

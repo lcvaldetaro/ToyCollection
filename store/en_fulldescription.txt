@@ -47,5 +47,5 @@ Key Features & Capabilities:
 
 • Free, Registration-Free & Privacy-Focused:
 - No user accounts, registration, or sign-ins required.
-- No advertisements and no analytics tracking.
+- No advertisements. The app uses Google Analytics only to count how it is used.
 - All your collection data stays on your local device and your private storage.

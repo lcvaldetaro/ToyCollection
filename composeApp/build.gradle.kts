@@ -9,6 +9,22 @@ plugins {
     alias(libs.plugins.compose.compiler)
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.android.application)
+    alias(libs.plugins.google.services) apply false
+}
+
+// Firebase Analytics on Android needs composeApp/google-services.json (from the Firebase console).
+// Without the file, every other target and the debug app still build, but an Android release build stops.
+val hasGoogleServicesFile = file("google-services.json").exists()
+if (hasGoogleServicesFile) {
+    apply(plugin = "com.google.gms.google-services")
+}
+tasks.matching { it.name == "preReleaseBuild" }.configureEach {
+    val hasFile = hasGoogleServicesFile
+    doFirst {
+        if (!hasFile) {
+            throw GradleException("composeApp/google-services.json is missing: Android would send no analytics (APP_STORE_PLAN.md, T22).")
+        }
+    }
 }
 
 base {

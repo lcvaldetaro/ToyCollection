@@ -33,3 +33,7 @@ toy_db_temp.db
 iosApp/iosApp.xcodeproj/
 xcuserdata/
 iosApp/Configuration/Local.xcconfig
+
+# Firebase configuration (this repository is public). Release builds stop if these files are missing.
+composeApp/google-services.json
+iosApp/iosApp/GoogleService-Info.plist
