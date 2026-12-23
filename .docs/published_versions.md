@@ -1,11 +1,11 @@
 ## Android Mobile Production
 247
 ## Android Mobile Testing
-247
+248
 ## iOS Mobile Production
 Not released yet
 ## iOS Mobile Testing
-247
+248
 ## Desktop Mac Intel
 244
 ## Desktop Mac Apple Silicon

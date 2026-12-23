@@ -43,13 +43,12 @@ In this order. The tasks have the details.
 
 | # | Work | Who | Task |
 |---|---|---|---|
-| 1 | Start the French declaration, if not started. It is the slowest step. | Owner | T19 |
-| 2 | Get the 2 Firebase files, `GoogleService-Info.plist` and `google-services.json` | Owner | T21, T22 |
-| 3 | Make version 3.0.48 (248), check the events, and publish it to TestFlight and Google Play | Owner, agent | T21, T22 |
-| 4 | Finish the checks on a real iPhone and iPad, with the TestFlight build | Owner, agent | T13 |
-| 5 | Confirm the English privacy text, and the rights to the pictures (D7) | Owner | T4, T17 |
-| 6 | Fill in the App Store Connect forms | Owner | T16 |
-| 7 | Final check and submit | Owner | T17 |
+| 1 | In App Store Connect, answer the encryption questions (standard algorithms, not in France), and remove France from the countries | Owner | T16 |
+| 2 | Publish 3.0.48 (248) to TestFlight and Google Play, then look for the events in Firebase | Owner | T21, T22 |
+| 3 | Finish the checks on a real iPhone and iPad, with the TestFlight build | Owner, agent | T13 |
+| 4 | Confirm the English privacy text, and the rights to the pictures (D7) | Owner | T4, T17 |
+| 5 | Fill in the App Store Connect forms | Owner | T16 |
+| 6 | Final check and submit | Owner | T17 |
 
 ---
 
@@ -70,7 +69,7 @@ Ask only for the decision that blocks the next task. Write the answer and the da
 
 | ID | Question | Recommended | Blocks | Answer |
 |---|---|---|---|---|
-| D1 | Sell in France in the first version? | **No, add France later.** Apple's table asks for a French encryption declaration only if the app is sold in France. | T12, T16, T19 | **Yes, sell in France from the start** (2026-12-22). T19 is therefore necessary. |
+| D1 | Sell in France in the first version? | **No, add France later.** Apple's table asks for a French encryption declaration only if the app is sold in France. | T12, T16, T19 | **Changed 2026-12-23: not in France for now.** France can come in a later version, after T19. (First answer, 2026-12-22: yes, from the start.) |
 | D2 | At first launch on iOS, keep the bundled copy of the owner's catalog, and not delete its toys? | **Yes.** It is one deleted line. New users see the full catalog at once, also without a network. | T5 | **Yes** (2026-12-22): the owner said to do what is possible on the Intel Mac, after T5 was listed as "needs your OK". |
 | D3 | Name in the App Store (maximum 30 characters)? | **Gepetto Toy Collection** (22). It is similar to the icon name, as Guideline 2.3.8 asks. No code changes. First look at the name that the App Store Connect record already has. | T11, T16 | **Gepetto Toy Collection** (2026-12-22) |
 | D4 | Which contact email address can be public? | An address only for app support, not a personal one | T4, T10, T16 | **Answered** (2026-12-22). `luizclaudio@valdetaro.com`, on the support pages and in the French declaration (T19). **Changed 2026-12-23**: the app shows no email address, only a link to the support page. |
@@ -312,10 +311,10 @@ Changes to the description, in each language:
 **Done when**: a script shows that every field is in its limit, in characters and not bytes, and that no file contains "Android", "Google", "Play Store" or "Windows".
 
 ### T12. New version (B2) — edit: Any — needs T1 to T7, D1
-> **Done, now 3.0.47 (247), iOS build 2477.** `libs.versions.toml` and `project.yml` agree. The encryption key is not in `project.yml` or `Info.plist`. The desktop installers are published, so `website/version.json` is now 3.0.47 (2474 and 2475), and the published copy is the same. Use the steps below again for the next build.
+> **Done, now 3.0.48 (248), iOS build 2487** (2026-12-23). The published version is still 3.0.47. `libs.versions.toml` and `project.yml` agree. The encryption key is not in `project.yml` or `Info.plist`. The desktop installers are published, so `website/version.json` is now 3.0.47 (2474 and 2475), and the published copy is the same. Use the steps below again for the next build.
 
-1. Read the current values, then add 1 to `versionCode` and to the last number of `versionName` in `gradle/libs.versions.toml:6-7` (today 247 and 3.0.47).
-2. In `iosApp/project.yml:15-16`, set `MARKETING_VERSION` to the same name and `CURRENT_PROJECT_VERSION` to `versionCode * 10 + 7` (248 gives 2487).
+1. Read the current values, then add 1 to `versionCode` and to the last number of `versionName` in `gradle/libs.versions.toml:6-7` (today 248 and 3.0.48).
+2. In `iosApp/project.yml:15-16`, set `MARKETING_VERSION` to the same name and `CURRENT_PROJECT_VERSION` to `versionCode * 10 + 7` (249 gives 2497).
 3. **Do not change `website/version.json`.** The desktop updater reads the published copy, so users would see an update that does not exist. It changes only when the owner publishes new desktop installers.
 4. Encryption key (B1): delete `ITSAppUsesNonExemptEncryption` from `iosApp/project.yml`. App Store Connect then asks the questions for this build, and the owner answers them in T16. `iosApp/iosApp/Info.plist` is generated: run `xcodegen` (M) so that it changes also.
 
@@ -364,13 +363,15 @@ An agent can prepare the texts. The owner enters them, answers the legal questio
 2. **Support URL and Privacy Policy URL**: from T10.
 3. **App Privacy** (changed 2026-12-23, the app now has analytics): declare Product Interaction, Device ID and Coarse Location, for Analytics, not linked to the user, not used for tracking. Do not select Data Not Collected. Check these against Google's current list for Firebase Analytics. They are the same as in `PrivacyInfo.xcprivacy`.
 4. **Age rating**: 4+. **Kids Category**: No.
-5. **Countries**: all, with France (D1).
-6. **Encryption**: answer for the app as it is. It uses standard algorithms (SSH) that are **in addition to** the encryption in iOS. Write Apple's result in section 8. If Apple asks for no document, the key can come back as `false` in a later version, so that Apple does not ask each time. Because the app is sold in France, Apple asks for the French declaration: upload the document from T19. When Apple accepts it, App Store Connect gives a code: put it in `iosApp/project.yml` as `ITSEncryptionExportComplianceCode`, with `ITSAppUsesNonExemptEncryption: true`, for later versions.
+5. **Countries**: all, **without France** for now (D1). Remove it under Pricing and Availability. This must agree with the encryption answers.
+6. **Encryption**: answer for the app as it is. It uses standard algorithms (SSH) that are **in addition to** the encryption in iOS. Write Apple's result in section 8. If Apple asks for no document, the key can come back as `false` in a later version, so that Apple does not ask each time. For the first version, answer that the app is not available in France (D1). When France is added later, Apple asks for the French declaration: upload the document from T19. When Apple accepts it, App Store Connect gives a code: put it in `iosApp/project.yml` as `ITSEncryptionExportComplianceCode`, with `ITSAppUsesNonExemptEncryption: true`, for later versions.
 7. **EU trader status (DSA)**: required to sell in the EU. The contact details become public.
 8. **Review notes**, for D2 = Yes:
    > Toy Collection is a catalog app for toy and model collectors. No account is necessary. The app opens with a complete example: the developer's own collection, which is in the app and is updated from the developer's server. To start your own collection: Settings → Backup & Restore → Reset Database to Defaults. To add an item: Dashboard → category → +. Photos come from the system photo picker. Settings → Server Sync is optional, for collectors who have their own web or SFTP server. NSAllowsArbitraryLoads is enabled because these personal servers, often on a home network, frequently do not have HTTPS.
 
 ### T19. French encryption declaration (B1, D1) — Owner — start early, it is the slowest step
+> **Not necessary for the first version** (D1, 2026-12-23). Do this task before France is added.
+
 Supplying encryption in France requires a declaration to the French agency ANSSI. Apple asks for the result when an app has its own encryption and is sold in France.
 1. Fill in the online form: https://demarche.numerique.gouv.fr/commencer/declaration-relative-a-un-moyen-de-cryptologie (in French). ANSSI accepts declarations only there. **Contact email for this declaration**: `luizclaudio@valdetaro.com` (owner decision, 2026-12-22). Use it in the form and in both brochures. It is the same as the contact address of the app (D4).
 2. The form asks for a company registration extract that is less than 3 months old (or the equivalent document for a company outside France), a commercial brochure, and a technical brochure. An agent can write drafts of both brochures. The technical facts are: SFTP client only, library Citadel 0.12.1 (SwiftNIO SSH and BoringSSL), standard algorithms, password authentication, no encryption of the owner's own design.
@@ -403,7 +404,7 @@ In `store/ios/<lang>.md` (6 files, lines 16 and 19), change `toycollectionios_` 
 **Done when**: `git grep toycollectionios -- store` finds nothing, and all 6 addresses answer `200`.
 
 ### T21. Make the TestFlight build report analytics — M — before T13, T14 and T16
-> **Code done** (2026-12-23): `.gitignore` and step 4. Left: the file (steps 1 to 3), then steps 5 to 7. Do T22 at the same time, so that version 3.0.48 has both.
+> **Steps 2 to 5 done** (2026-12-23), and a Release build on a simulator sent an event. Left: step 7 (upload 2487 and look in Firebase). Step 6 on a real iPhone is optional.
 
 **Problem** (ISS-007): the code is complete, but the app has no Firebase configuration. `GoogleService-Info.plist` is not in `iosApp/iosApp/`, in git, or in the generated Xcode project. In a release build, `AnalyticsBridge.start()` then stops at `guard configured else { return }`: no bridge is registered, every event is dropped, and nothing shows the error. Events: `toy_collection_mobile_new_installation` (one time) and `toy_collection_mobile_home_impression` (one time for each start).
 
@@ -430,10 +431,10 @@ In `store/ios/<lang>.md` (6 files, lines 16 and 19), change `toycollectionios_` 
 
 **Step 7. Upload and confirm (owner).** Do T14. Update the app from TestFlight and open it: Firebase → Realtime must show `toy_collection_mobile_home_impression` from iOS after some minutes. The other reports can need a day. The installation event is not lost for testers of 2477: `gcadslib` keeps it until the app has a bridge, so it is sent one time after the update.
 
-**Done when**: step 6 passes, and Firebase shows an event from the TestFlight build. Use that build for T13, T16 and T17, not 2477.
+**Done when**: Firebase shows an event from the TestFlight build. Use that build for T13, T16 and T17, not 2477.
 
 ### T22. Make the Android app report analytics — Any — with T21
-> **Code done** (2026-12-23). Left: the file and the release.
+> **Code and file done** (2026-12-23), and an emulator sent the events. Left: points 3 and 4 below.
 
 **Problem** (ISS-011): `gcadslib` sends the events, but on a phone each app must have its own Firebase configuration. Toy Collection has none, so Firebase Analytics is off, also in 247. Desktop is different: its Google Analytics ID is in `gcadslib`.
 
@@ -470,12 +471,12 @@ In `store/ios/<lang>.md` (6 files, lines 16 and 19), change `toycollectionios_` 
 - [x] T20: addresses in `store/ios/` corrected
 
 **Release**
-- [x] T12: new version 3.0.47 (247), iOS build 2477
+- [x] T12: new version 3.0.48 (248), iOS build 2487
 - [~] T13: build and test on iPhone and iPad (simulators done; real devices left)
-- [~] T14: TestFlight upload (build 2477 uploaded; 2 points to confirm)
-- [ ] T19: French encryption declaration (owner; start early)
-- [~] T21: iOS analytics (code done; needs the Firebase file and a new build)
-- [~] T22: Android analytics (code done; needs the Firebase file, the Data safety form and a release)
+- [~] T14: TestFlight upload (2477 uploaded; upload 2487, which replaces it)
+- [ ] T19: French encryption declaration (owner; later, only before France is added)
+- [~] T21: iOS analytics (file added; upload build 2487)
+- [~] T22: Android analytics (works on an emulator; needs the Data safety form and a release)
 - [ ] T16: App Store Connect forms (owner)
 - [ ] T17: final check and submit (owner, D7)
 - [~] T18: documents (filter tags done; the guide, audit and version list are old)
@@ -493,6 +494,15 @@ In `store/ios/<lang>.md` (6 files, lines 16 and 19), change `toycollectionios_` 
 
 ## 8. Execution notes and results
 Newest first. For each entry: date, agent, task, files, commands and results, next step.
+
+- **2026-12-23, Claude, Apple Silicon Mac: Firebase files and version 3.0.48 (T12, T21, T22).** Not staged or committed.
+  - **Files from the owner**: `google-services.json` and `GoogleService-Info.plist`. Same Firebase project (`toycollection-499e5`), correct package name and bundle ID, ignored by git.
+  - **Version**: 3.0.48, `versionCode` 248, iOS build 2487. `website/version.json` is not changed.
+  - **Tests**: `desktopTest` 77, `iosSimulatorArm64Test` 25, 0 failed. `assembleDebug`, `compileKotlinWasmJs` and `preReleaseBuild` pass.
+  - **Android, on an emulator**: both events were uploaded, and Google answered `204`.
+  - **iOS, Release build 2487 on a simulator**: the build has the plist, `toy_collection_mobile_home_impression` was uploaded, and Google answered `204`. Not checked: a real iPhone, and the Firebase console.
+  - **Problems during the build**: the Kotlin/Native compiler crashed one time (`SIGSEGV` in LLVM) while an emulator was running and memory was low; the next build alone passed. `xcodebuild` also waits without a message while the Xcode app has an unanswered "changed on disk" question for the project.
+  - **Next step (owner)**: archive and upload 2487, publish 248 on Google Play, and look at Firebase → Realtime.
 
 - **2026-12-23, Claude, Apple Silicon Mac: code of T21 and T22.** Not staged or committed.
   - **Files**: `.gitignore`, `gradle/libs.versions.toml`, `build.gradle.kts`, `composeApp/build.gradle.kts`, `iosApp/project.yml`, `store/<lang>_fulldescription.txt` (6).
@@ -553,6 +563,7 @@ Newest first. For each entry: date, agent, task, files, commands and results, ne
 ## 9. Change log
 | Date | Author | Change |
 |---|---|---|
+| 2026-12-23 | Claude | D1 changed by the owner: the first version is not sold in France. T16, T19 and section 1.4 updated. |
 | 2026-12-23 | Claude | Owner: "I want the analytics". Code of T21 done, new task T22 (Android), F2 and F8 moved to T22, F9 added. |
 | 2026-12-23 | Claude | By owner request: T20 done, and T21 rewritten as the fix for analytics in TestFlight. ISS-008 closed, ISS-011 and F8 added, ISS-010 and F2 corrected. |
 | 2026-12-23 | Claude | Review against the code (`815e7b4`), by owner request. New section 1.4, OD-6, T20, T21, ISS-007 to ISS-010 and F7. T4 and T10 rewritten for the one policy and support page. T14 uploaded. Status notes on the finished tasks. ISS-002 and ISS-003 closed. |
@@ -583,11 +594,11 @@ Newest first. For each entry: date, agent, task, files, commands and results, ne
 | ISS-004 | 2026-12-22 | Layout | Dashboard totals break into two lines on a narrow iPhone (17e). On the iPad in portrait, "Value" breaks in the Slot Cars card; this shows in `store/ios/ipad_2_dashboard.png`. | Fixed text sizes. | **Open** (section 11, F6). |
 | ISS-005 | 2026-12-22 | Layout | On the 13" iPad in portrait, the first letters of the Home introduction are cut at the left edge. Not in the screenshots. | Text is wider than the parchment picture. | **Open** (section 11, F6). |
 | ISS-006 | 2026-12-22 | Sync | Reported that installs with the old `https://gepetto.club/database/` URL get no updates. | Wrong: the check was too soon after launch. | **Closed, not a problem** (2026-12-23). The old install synced on iOS. Android and desktop were not tested. |
-| ISS-007 | 2026-12-23 | Analytics | iOS build 2477 probably sends no analytics. | `GoogleService-Info.plist` is not in the project on the Apple Silicon Mac. The TestFlight build itself was not examined. | **Open**. T21 has the fix. |
+| ISS-007 | 2026-12-23 | Analytics | iOS build 2477 probably sends no analytics. | `GoogleService-Info.plist` is not in the project on the Apple Silicon Mac. The TestFlight build itself was not examined. | **Solved in build 2487** (2026-12-23, T21). The upload to TestFlight is left. |
 | ISS-008 | 2026-12-23 | T11 | The Support URL and Privacy Policy URL in `store/ios/<lang>.md` answer `404`. | The pages were renamed to `toycollectionsupport_<lang>.html`, but these 6 files were not changed. | **Closed** (2026-12-23, T20). |
 | ISS-009 | 2026-12-23 | Build | Another computer cannot build the current version. | `gcadslib` 0.4.6 is not on Maven Central (`404`). | **Open**. The owner publishes the library. It does not block the App Store release. |
 | ISS-010 | 2026-12-23 | Google Play | The text in `store/<lang>_fulldescription.txt` says that there is no analytics or data tracking, in 6 languages, but the privacy policy says that the app uses Google Analytics. 247 is in production. Today the Android app sends nothing (ISS-011), but the two texts do not agree. | The text was not changed with the privacy policy. | **Solved in the files** (2026-12-23). The owner copies the 6 texts to the Play Console (T22). |
-| ISS-011 | 2026-12-23 | Android | The Android app sends no analytics, also in 247 on Google Play. | No `google-services.json`, and no Google services plugin in `composeApp/build.gradle.kts`. The 247 APK and AAB have no `google_app_id` (the FunHouse and Lap Counter APKs have it). Without it, Firebase Analytics is off. | **Open** (T22). The code is done; the file is missing. |
+| ISS-011 | 2026-12-23 | Android | The Android app sends no analytics, also in 247 on Google Play. | No `google-services.json`, and no Google services plugin in `composeApp/build.gradle.kts`. The 247 APK and AAB have no `google_app_id` (the FunHouse and Lap Counter APKs have it). Without it, Firebase Analytics is off. | **Solved in the code** (T22). 248 is not published yet. |
 
 ---
 
